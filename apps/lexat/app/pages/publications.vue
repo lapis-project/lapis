@@ -94,6 +94,18 @@ usePageMetadata({
 							>. (Jahrbuch der Schmellergesellschaft). Regensburg: Edition Vulpes, 171–200.
 						</li>
 						<li>
+							Pluschkovits, Markus & Alexandra N. Lenz. 2026. LexAT21: Atlas zur lexikalischen
+							Variation in Österreich im 21. Jahrhundert. In: Magnus Breder Birkenes, Robert
+							Engsterhold, Hanna Fischer, Jeffrey Pheiff (eds.).
+							<em
+								>Digitale Dialektologie. Plattformen und Apps zu den deutschen Regionalsprachen.</em
+							>
+							(= RegioLingua. Zeitschrift für regionale Sprache und Literatur3 (1)), 211–222.
+							<a href="https://doi.org/10.17192/regiolingua.2026.3.1.9118"
+								>https://doi.org/10.17192/regiolingua.2026.3.1.9118</a
+							>
+						</li>
+						<li>
 							Pluschkovits, Markus, Daniel Schopper, Anja Wittibschlager, Jakob Bal, Kilian Kukelka,
 							Olivia Reichl. 2026. A resource for lexical variation in a pluri-areal context:
 							Introducing LexAT21, the atlas on lexical variation in Austria in the 21st century. In
@@ -179,7 +191,7 @@ usePageMetadata({
 						>
 							<UIcon name="i-lucide-book-open" class="size-5 shrink-0 text-secondary" />
 							<span class="grow text-sm font-medium">2026</span>
-							<UBadge color="neutral" variant="subtle">4</UBadge>
+							<UBadge color="neutral" variant="subtle">5</UBadge>
 						</a>
 						<a
 							href="#publications-2025"

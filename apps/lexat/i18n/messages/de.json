@@ -285,7 +285,9 @@
 		"search": "{placeholder} suchen..."
 	},
 	"DataTable": {
-		"download": "Als CSV herunterladen"
+		"download": "Als CSV herunterladen",
+		"longitude": "Längengrad",
+		"latitude": "Breitengrad"
 	},
 	"DbPage": {
 		"show-stimulus": "Stimulus anzeigen",

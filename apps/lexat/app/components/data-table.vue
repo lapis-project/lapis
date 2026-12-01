@@ -13,6 +13,11 @@ export interface TableColumn {
 const props = defineProps<{
 	data: Array<TableEntry>;
 	columns: Array<TableColumn>;
+	csv?: {
+		data: Array<TableEntry>;
+		columns: Array<Pick<TableColumn, "label" | "value">>;
+		fileName: string;
+	};
 	serverSideSorting?: boolean;
 	isLoading?: boolean;
 	fixedHeight?: boolean;
@@ -33,11 +38,11 @@ const flashStartTime = ref<number>(0);
 const removeTimeout = ref<NodeJS.Timeout | null>(null);
 const disclaimerOpen = ref(false);
 
-const sortedData = computed(() => {
+const sortData = (data: Array<TableEntry>) => {
 	if (!sortCriterion.value || props.serverSideSorting) {
-		return props.data;
+		return data;
 	}
-	return [...props.data].toSorted((a, b) => {
+	return data.toSorted((a, b) => {
 		let result = 0;
 		const sortValueA = a[sortCriterion.value];
 		const sortValueB = b[sortCriterion.value];
@@ -53,7 +58,9 @@ const sortedData = computed(() => {
 		}
 		return sortOrder.value === "asc" ? result : -result;
 	});
-});
+};
+
+const sortedData = computed(() => sortData(props.data));
 
 const totalCount = (columnValue: string) => {
 	return sortedData.value.reduce((sum, item) => sum + Number(item[columnValue] ?? 0), 0);
@@ -79,6 +86,8 @@ const handleDisclaimerReponse = (hasAgreed: boolean) => {
 	if (hasAgreed) {
 		if (props.serverSideSorting) {
 			emit("download-csv");
+		} else if (props.csv) {
+			downloadCSV(sortData(props.csv.data), props.csv.columns, props.csv.fileName);
 		} else {
 			downloadCSV(sortedData.value, props.columns);
 		}
@@ -211,12 +220,12 @@ onBeforeUnmount(() => {
 						class="border-b border-muted bg-white dark:border-gray-700 dark:bg-gray-800 text-foreground/80"
 					>
 						<td
-							v-for="(value, i) in Object.values(row)"
-							:key="i"
+							v-for="column in columns"
+							:key="column.value"
 							class="px-6 py-4"
 							:class="columnWidth"
 						>
-							{{ value }}
+							{{ row[column.value] }}
 						</td>
 					</tr>
 				</tbody>

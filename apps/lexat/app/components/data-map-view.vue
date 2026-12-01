@@ -30,7 +30,7 @@ import {
 	specialOrder,
 	stateCapitalsList,
 } from "@/assets/data/static-filter-data";
-import type { TableColumn, TableEntry } from "@/components/data-table.vue";
+import type { TableColumn } from "@/components/data-table.vue";
 import type StimulusDialog from "@/components/stimulus-dialog.vue";
 import { DEFAULT_DATASET_ID } from "@/composables/use-dataset-store";
 import { useMapColors } from "@/composables/use-map-colors";
@@ -606,69 +606,72 @@ const numberOfInformants = computed(() => {
 	}, 0);
 });
 
-const tableData = computed(() => {
-	const result = [];
-	const countMap: Record<string, TableEntry> = {};
+type LocationCount = { location: string; variant: string; count: number; register: string };
+type RegisterCount = { variant: string; countDia: number; countSt: number; totalCount: number };
+type PlaceCoordinates = Pick<SurveyResponse, "lon" | "lat"> & { location: string };
 
-	filteredPoints.value.forEach((feature) => {
-		const location = feature.place_name;
-
-		feature.informants.forEach((property) => {
-			property.answers.forEach((answer) => {
-				const reg = answer.variety;
-				const anno = answer.annotation;
-
-				const key = `${location}-${reg}-${anno}`;
-
-				if (!countMap[key]) {
-					countMap[key] = {
-						location: location,
-						variant: anno,
-						count: 0,
-						register: reg,
-					};
-				}
-
-				countMap[key].count += 1;
-			});
-		});
-	});
-
-	for (const key in countMap) {
-		result.push(countMap[key]);
+const locationCountsByCoordinates = computed(() => {
+	const rows = new Map<string, LocationCount & PlaceCoordinates>();
+	for (const { place_name: location, lon, lat, informants } of filteredPoints.value) {
+		for (const { answers } of informants) {
+			for (const { annotation: variant, variety: register } of answers) {
+				const key = JSON.stringify([location, lon, lat, variant, register]);
+				const row = rows.get(key);
+				if (row) row.count += 1;
+				else rows.set(key, { location, variant, count: 1, register, lon, lat });
+			}
+		}
 	}
+	return [...rows.values()];
+});
 
-	return result;
+const tableData = computed(() => {
+	const rows = new Map<string, LocationCount>();
+	for (const { location, variant, count, register } of locationCountsByCoordinates.value) {
+		const key = JSON.stringify([location, variant, register]);
+		const row = rows.get(key);
+		if (row) row.count += count;
+		else rows.set(key, { location, variant, count, register });
+	}
+	return [...rows.values()];
+});
+
+const registerCountsByLocation = computed(() => {
+	const rows = new Map<string, RegisterCount & PlaceCoordinates>();
+	for (const {
+		location,
+		variant,
+		count,
+		register,
+		lon,
+		lat,
+	} of locationCountsByCoordinates.value) {
+		const key = JSON.stringify([location, lon, lat, variant]);
+		let row = rows.get(key);
+		if (!row) {
+			row = { variant, countDia: 0, countSt: 0, totalCount: 0, location, lon, lat };
+			rows.set(key, row);
+		}
+		if (registerGroups[0]?.values.includes(register)) row.countDia += count;
+		if (registerGroups[1]?.values.includes(register)) row.countSt += count;
+		row.totalCount = row.countDia + row.countSt;
+	}
+	return [...rows.values()];
 });
 
 const tableDataForRegisters = computed(() => {
-	const variantMap: Record<string, TableEntry> = {};
-
-	filteredPoints.value.forEach((feature) => {
-		feature.informants.forEach((property) => {
-			property.answers.forEach((answer) => {
-				const variant = answer.annotation;
-				if (!variantMap[variant]) {
-					variantMap[variant] = {
-						variant,
-						countDia: 0,
-						countSt: 0,
-						totalCount: 0,
-					};
-				}
-				if (registerGroups[0]?.values.includes(answer.variety)) {
-					variantMap[variant].countDia++;
-				}
-				if (registerGroups[1]?.values.includes(answer.variety)) {
-					variantMap[variant].countSt++;
-				}
-
-				variantMap[variant].totalCount = variantMap[variant].countDia + variantMap[variant].countSt;
-			});
-		});
-	});
-
-	return Object.values(variantMap);
+	const rows = new Map<string, RegisterCount>();
+	for (const { variant, countDia, countSt, totalCount } of registerCountsByLocation.value) {
+		const row = rows.get(variant);
+		if (row) {
+			row.countDia += countDia;
+			row.countSt += countSt;
+			row.totalCount += totalCount;
+		} else {
+			rows.set(variant, { variant, countDia, countSt, totalCount });
+		}
+	}
+	return [...rows.values()];
 });
 
 const fullRoute = computed(() => {
@@ -708,6 +711,39 @@ const columnsRegisters = ref<Array<TableColumn>>([
 		sum: true,
 	},
 ]);
+
+const coordinateColumns = [
+	{ label: t("DataTable.longitude"), value: "lon" },
+	{ label: t("DataTable.latitude"), value: "lat" },
+];
+
+const downloadFileName = computed(() => {
+	const name = `${customDataset.value?.name ?? ""} ${activeQuestion.value?.label ?? ""}`
+		.normalize("NFKD")
+		.toLowerCase()
+		.replace(/\p{M}/gu, "")
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-/, "")
+		.slice(0, 100)
+		.replace(/-$/, "");
+	return `lexat21-map-${name || activeQuestionId.value || "data"}`;
+});
+
+const locationDownload = computed(() => ({
+	data: locationCountsByCoordinates.value,
+	columns: [...columnsLocations.value, ...coordinateColumns],
+	fileName: `${downloadFileName.value}-locations`,
+}));
+
+const registerDownload = computed(() => ({
+	data: registerCountsByLocation.value,
+	columns: [
+		...columnsRegisters.value,
+		{ label: t("MapsPage.table.locations.location.header"), value: "location" },
+		...coordinateColumns,
+	],
+	fileName: `${downloadFileName.value}-registers`,
+}));
 
 const getQueryArray = (
 	route: RouteLocationNormalizedLoaded,
@@ -1563,12 +1599,14 @@ watch(
 				v-if="tableData.length"
 				:columns="columnsLocations"
 				:data="tableData"
+				:csv="locationDownload"
 				data-testid="locationTable"
 			></DataTable>
 			<DataTable
 				v-if="!isCustomDataset && tableDataForRegisters.length"
 				:columns="columnsRegisters"
 				:data="tableDataForRegisters"
+				:csv="registerDownload"
 				data-testid="variantTable"
 			></DataTable>
 			<OnboardingWrapper

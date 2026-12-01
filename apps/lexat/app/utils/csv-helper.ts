@@ -56,7 +56,7 @@ export function downloadCSV(
 	const link = document.createElement("a");
 	link.href = url;
 	const timeStamp = new Date().toISOString().slice(0, 10).replace(/-/g, ""); // produces yyyymmdd (e.g. 20250402)
-	const linkFileName = `${fileName.toLowerCase()}-${timeStamp}`;
+	const linkFileName = `${fileName.toLowerCase()}-${timeStamp}.csv`;
 	link.download = linkFileName;
 	document.body.appendChild(link);
 	link.click();

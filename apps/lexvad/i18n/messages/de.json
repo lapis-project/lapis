@@ -4,9 +4,30 @@
 			"title": "Über das Projekt"
 		}
 	},
+	"AnalyticsLayout": {
+		"sidebar-title": "Auswertungsansichten",
+		"stats-details": "Statistiken und Methodik",
+		"navigation": {
+			"crosstab": {
+				"description": "Kreuztabelle der Varianten",
+				"label": "Varianten nach Gebiet"
+			},
+			"sankey": {
+				"description": "Sankeydiagramm der Varianten",
+				"label": "Zwei Phänomene im Vergleich"
+			}
+		}
+	},
+	"AnalyticsPage": {
+		"meta": {
+			"title": "Analyse"
+		},
+		"title": "Analyse"
+	},
 	"AppHeader": {
 		"links": {
 			"about": "Über das Projekt",
+			"analytics": "Analyse",
 			"compare": "Vergleichsansicht",
 			"database": "Belegdatenbank",
 			"home": "Startseite",
@@ -40,15 +61,16 @@
 	},
 	"Comparison": {
 		"comparison-view": "Vergleichsansicht",
-		"match-by-id": "Nach ID abgleichen",
-		"match-by-id-unavailable": "Nach ID abgleichen (keine ID-Spalte im Datensatz)",
-		"match-by-location": "Nach Ort abgleichen",
+		"match-by-id": "ID",
+		"match-by-id-unavailable": "ID (keine ID-Spalte im Datensatz)",
+		"match-by-location": "Ort",
+		"pair-answers-by": "Antworten zuordnen nach",
 		"variant-flow": "Variantenfluss",
 		"joint-map": "Gemeinsame Karte",
 		"fill": "Füllung: {phenomenon}",
 		"outline": "Umriss: {phenomenon}",
 		"common-entries": "Gemeinsame Einträge",
-		"cramers-v": "Cramérs V",
+		"cramers-v": "Stärke des Zusammenhangs (Cramérs V)",
 		"cramers-v-tooltip": "Zeigt, wie eng die Varianten der beiden Phänomene in den gemeinsamen Einträgen zusammenhängen. Der Wert reicht von 0 (kein Zusammenhang) bis 1 (vollständiger Zusammenhang): unter 0,3 schwach, ab 0,3 mittel, ab 0,5 stark.",
 		"variants": "Varianten",
 		"only-left-right": "{left} nur {leftPhenomenon} · {right} nur {rightPhenomenon}",
@@ -56,7 +78,8 @@
 		"association-weak": "schwach",
 		"association-medium": "mittel",
 		"association-strong": "stark",
-		"cramers-v-unavailable": "Benötigt mindestens zwei Varianten je Seite"
+		"cramers-v-unavailable": "Benötigt mindestens zwei Varianten je Seite",
+		"statistics-description": "Informants are paired by id, or by place within a radius. Each pair adds 1 to the flows; an answer with several variants is split into equal shares, as everywhere in the workbench. \n The joint map draws each informant who answered both: the fill is the left phenomenon’s variant, the outline the right one’s."
 	},
 	"DatasetFields": {
 		"Item": "Variable",
@@ -271,6 +294,13 @@
 	},
 	"RegionDistributionCard": {
 		"title": "Verteilung aller Varianten"
+	},
+	"SankeyPage": {
+		"description": "Die Antworten zu zwei Phänomenen werden einander pro Fragebogen oder pro Ort gegenübergestellt. Der Variantenfluss zeigt, welche Varianten häufig gemeinsam auftreten, die gemeinsame Karte zeigt, wo.",
+		"meta": {
+			"title": "Vergleichsansicht"
+		},
+		"title": "Wie hängen die Antworten zu zwei Phänomenen zusammen?"
 	},
 	"SelectedPhenomenonCard": {
 		"title": "Ausgewähltes Phänomen",

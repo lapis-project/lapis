@@ -4,9 +4,30 @@
 			"title": "About the project"
 		}
 	},
+	"AnalyticsLayout": {
+		"sidebar-title": "Analysis views",
+		"stats-details": "Statistics and method",
+		"navigation": {
+			"crosstab": {
+				"description": "Cross-tabulation of variants",
+				"label": "Variants by area"
+			},
+			"sankey": {
+				"description": "Sankey chart of variants",
+				"label": "Two phenomena side by side"
+			}
+		}
+	},
+	"AnalyticsPage": {
+		"meta": {
+			"title": "Analytics"
+		},
+		"title": "Analytics"
+	},
 	"AppHeader": {
 		"links": {
 			"about": "About the project",
+			"analytics": "Analytics",
 			"compare": "Comparison",
 			"database": "Browse data",
 			"home": "Home",
@@ -40,15 +61,16 @@
 	},
 	"Comparison": {
 		"comparison-view": "Comparison view",
-		"match-by-id": "Match by id",
-		"match-by-id-unavailable": "Match by id (no id column in the dataset)",
-		"match-by-location": "Match by location",
+		"match-by-id": "ID",
+		"match-by-id-unavailable": "ID (no ID column in the dataset)",
+		"match-by-location": "Location",
+		"pair-answers-by": "Pair answers by",
 		"variant-flow": "Variant flow",
 		"joint-map": "Joint map",
 		"fill": "Fill: {phenomenon}",
 		"outline": "Outline: {phenomenon}",
 		"common-entries": "Common entries",
-		"cramers-v": "Cramér's V",
+		"cramers-v": "Strength of link (Cramér's V)",
 		"cramers-v-tooltip": "Shows how closely the variants of the two phenomena are related in the common entries. It ranges from 0 (no association) to 1 (complete association): below 0.3 is weak, from 0.3 medium, from 0.5 strong.",
 		"variants": "Variants",
 		"only-left-right": "{left} only {leftPhenomenon} · {right} only {rightPhenomenon}",
@@ -56,7 +78,8 @@
 		"association-weak": "weak",
 		"association-medium": "medium",
 		"association-strong": "strong",
-		"cramers-v-unavailable": "Needs at least two variants per side"
+		"cramers-v-unavailable": "Needs at least two variants per side",
+		"statistics-description": "Informants are paired by id, or by place within a radius. Each pair adds 1 to the flows; an answer with several variants is split into equal shares. \n The joint map draws each location: the fill is the left phenomenon’s variant, the outline the right one’s."
 	},
 	"DatasetFields": {
 		"Item": "Variable",
@@ -271,6 +294,13 @@
 	},
 	"RegionDistributionCard": {
 		"title": "Distribution of all variants"
+	},
+	"SankeyPage": {
+		"description": "Answers to two phenomena are paired by questionnaire or by location. The variant flow shows which variants tend to occur together, and the joint map shows where.",
+		"meta": {
+			"title": "Two phenomena side by side"
+		},
+		"title": "How do the answers to two phenomena relate?"
 	},
 	"SelectedPhenomenonCard": {
 		"title": "Selected phenomenon",

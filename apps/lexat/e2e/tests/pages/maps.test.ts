@@ -2,6 +2,8 @@ import fs from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
+import { parseDelimitedText } from "@/utils/tabular-data";
+
 import { downloadCsv } from "../../lib/download";
 import { gotoPage } from "../../lib/navigation";
 
@@ -184,23 +186,62 @@ test.describe("Maps page functionality", () => {
 		const questions = page.getByTestId("questions");
 
 		await questions.click();
+		const surveyResponse = page.waitForResponse((response) => {
+			const url = new URL(response.url());
+			return url.pathname.endsWith("/questions") && url.searchParams.get("phenomenonId") === "11";
+		});
 		await page.getByRole("option", { name: /AUGENLID\/LID/ }).click();
-
-		const locationTable = page.getByTestId("locationTable");
-
-		const downloadLocationTable = await downloadCsv(
-			page,
-			locationTable.getByRole("button", { name: /Als CSV herunterladen/i }),
+		const places: Array<{ place_name: string; lon: number; lat: number }> = await (
+			await surveyResponse
+		).json();
+		const coordinates = new Set(
+			places.map(({ place_name, lon, lat }) => JSON.stringify([place_name, lon, lat])),
 		);
 
-		const suggested = downloadLocationTable.suggestedFilename();
-		expect(suggested).toMatch(/^table-data-\d{8}\.csv$/);
+		for (const [tableId, filePattern, columns, countColumn, countFooterIndex] of [
+			[
+				"locationTable",
+				/^lexat21-map-augenlid-lid-locations-\d{8}\.csv$/,
+				["Ort", "Variante", "Anzahl", "Register"],
+				"Anzahl",
+				2,
+			],
+			[
+				"variantTable",
+				/^lexat21-map-augenlid-lid-registers-\d{8}\.csv$/,
+				["Variante", "Dialekt+UG", "Standard", "Gesamt", "Ort"],
+				"Gesamt",
+				3,
+			],
+		] as const) {
+			const table = page.getByTestId(tableId);
+			await expect(table.getByRole("columnheader")).toHaveCount(4);
+			await expect(table.locator("tbody tr").first().getByRole("cell")).toHaveCount(4);
 
-		const filePath = testInfo.outputPath(suggested);
-		await downloadLocationTable.saveAs(filePath);
+			const download = await downloadCsv(
+				page,
+				table.getByRole("button", { name: /Als CSV herunterladen/i }),
+			);
+			const fileName = download.suggestedFilename();
+			expect(fileName).toMatch(filePattern);
+			const filePath = testInfo.outputPath(fileName);
+			await download.saveAs(filePath);
+			const csv = parseDelimitedText(await fs.readFile(filePath, "utf8"));
+			expect(csv.columns).toEqual([...columns, "Längengrad", "Breitengrad"]);
 
-		const csv = await fs.readFile(filePath, "utf8");
-		expect(csv.split("\n")).toHaveLength(1476); // header (1) + location/variant entries (1475)
+			const csvTotal = csv.rows.reduce((total, row) => total + Number(row[countColumn]), 0);
+			const displayedTotal = await table.locator("tfoot td").nth(countFooterIndex).innerText();
+			expect(csvTotal).toBe(Number(displayedTotal));
+			expect(
+				csv.rows.filter((row) => {
+					const lon = row.Längengrad;
+					const lat = row.Breitengrad;
+					return (
+						!lon || !lat || !coordinates.has(JSON.stringify([row.Ort, Number(lon), Number(lat)]))
+					);
+				}),
+			).toHaveLength(0);
+		}
 	});
 
 	test("reset onboarding", async ({ page }) => {

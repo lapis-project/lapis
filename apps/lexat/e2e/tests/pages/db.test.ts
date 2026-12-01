@@ -5,25 +5,43 @@ import { expect, test } from "@playwright/test";
 import { downloadCsv } from "../../lib/download";
 import { gotoPage } from "../../lib/navigation";
 
+test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem(
+			"db-onboarding",
+			JSON.stringify({ finishedAt: "2025-05-20T12:12:39.122Z" }),
+		);
+	});
+});
+
+test("DB navigation loads the default question with one table request", async ({ page }) => {
+	await gotoPage(page, "/de");
+	let tableRequests = 0;
+	page.on("request", (request) => {
+		if (
+			request.method() === "GET" &&
+			new URL(request.url()).pathname.includes("/questions/table/")
+		) {
+			tableRequests += 1;
+		}
+	});
+	await page.getByRole("link", { name: "Belegdatenbank", exact: true }).click();
+	await expect(page).toHaveURL(
+		(url) => url.pathname === "/de/db" && url.searchParams.get("q") === "11",
+	);
+	const questions = page.getByTestId("questions");
+	await expect(questions).toContainText("AUGENLID/LID");
+
+	const results = page.locator("main").getByText(/^\d+\s+Ergebnisse$/);
+	await expect(results).toHaveText(/5806\s+Ergebnisse/);
+
+	await expect(page.locator("tbody").getByRole("row")).toHaveCount(100);
+	expect(tableRequests).toBe(1);
+});
+
 test.describe("DB page functionality", () => {
 	test.beforeEach(async ({ page }) => {
-		await page.addInitScript(() => {
-			localStorage.setItem(
-				"db-onboarding",
-				JSON.stringify({ finishedAt: "2025-05-20T12:12:39.122Z" }),
-			);
-		});
 		await gotoPage(page, "/de/db");
-	});
-
-	test("default page has a selected question and table rows", async ({ page }) => {
-		const questions = page.getByTestId("questions");
-		await expect(questions).toContainText("AUGENLID/LID");
-
-		const results = page.locator("main").getByText(/^\d+\s+Ergebnisse$/);
-		await expect(results).toHaveText(/5806\s+Ergebnisse/);
-
-		await expect(page.locator("tbody").getByRole("row")).toHaveCount(100);
 	});
 
 	test("page filters", async ({ page }) => {
@@ -71,6 +89,9 @@ test.describe("DB page functionality", () => {
 				p.get("v") === "Dotter"
 			);
 		});
+		await expect(results).toHaveText(/166\s+Ergebnisse/);
+
+		await gotoPage(page, page.url());
 		await expect(results).toHaveText(/166\s+Ergebnisse/);
 
 		await page.getByTestId("reset").click();
@@ -141,6 +162,9 @@ test.describe("DB page functionality", () => {
 	});
 
 	test("csv download", async ({ page }, testInfo) => {
+		await expect(page.getByRole("columnheader")).toHaveCount(6);
+		await expect(page.locator("tbody tr").first().getByRole("cell")).toHaveCount(6);
+
 		const download = await downloadCsv(
 			page,
 			page.getByRole("button", { name: /Als CSV herunterladen/i }),
@@ -152,7 +176,10 @@ test.describe("DB page functionality", () => {
 		await download.saveAs(filePath);
 
 		const csv = await fs.readFile(filePath, "utf8");
-		expect(csv.split("\n")).toHaveLength(5807); // header (1) + items (5806)
+		const rows = csv.split("\n");
+		expect(rows).toHaveLength(5807); // header (1) + items (5806)
+		expect(rows[0]).toBe("Informant,Antwort,Variante,Register,Ort,Alter,Längengrad,Breitengrad");
+		expect(rows[1]).toMatch(/,\d+(?:\.\d+)?,\d+(?:\.\d+)?$/);
 	});
 
 	// TODO

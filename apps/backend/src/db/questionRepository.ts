@@ -278,6 +278,8 @@ export async function getResultsByPhaen(
 				eb.ref("phenomenon.phenomenon_name").as("phenomenon"),
 				eb.fn.coalesce(eb.ref("variety.variety_name"), eb.val("weitere Bezeichnung")).as("variety"),
 				eb.ref("place.place_name").as("place"),
+				// Use one place record for both coordinates within the place-name group.
+				eb.fn.min("place.id").as("place_id"),
 				eb.ref("age_group.age_group_name").as("age"),
 				eb.ref("informant.comment").as("informant"),
 			])
@@ -315,24 +317,30 @@ export async function getResultsByPhaen(
 
 		return dbQuery;
 	});
-	const query = baseQuery.selectFrom("post_query").select(({ eb, fn }) => [
-		fn
-			.jsonAgg(
-				jsonBuildObject({
-					informant: eb.ref("informant"),
-					response: eb.ref("response"),
-					annotation: eb.ref("annotation"),
-					// phenomenon: eb.ref("phenomenon"), LETS AWAIT FEEDBACK IF NEEDED
-					variety: eb.ref("variety"),
-					place: eb.ref("place"),
-					age: eb.ref("age"),
-				}),
-			)
-			.filterWhere("rn", ">", offset)
-			.filterWhere("rn", "<=", pageSize + offset)
-			.as("post_query"),
-		eb.fn.countAll().as("total"),
-	]);
+	const query = baseQuery
+		.selectFrom("post_query")
+		.innerJoin("place", "place.id", "post_query.place_id")
+		.select(({ eb, fn }) => [
+			fn
+				.jsonAgg(
+					jsonBuildObject({
+						informant: eb.ref("informant"),
+						response: eb.ref("response"),
+						annotation: eb.ref("annotation"),
+						// phenomenon: eb.ref("phenomenon"), LETS AWAIT FEEDBACK IF NEEDED
+						variety: eb.ref("variety"),
+						place: eb.ref("post_query.place"),
+						age: eb.ref("age"),
+						lon: eb.ref("place.lon"),
+						lat: eb.ref("place.lat"),
+					}),
+				)
+				.orderBy("rn")
+				.filterWhere("rn", ">", offset)
+				.filterWhere("rn", "<=", pageSize + offset)
+				.as("post_query"),
+			eb.fn.countAll().as("total"),
+		]);
 
 	return await query.execute();
 }

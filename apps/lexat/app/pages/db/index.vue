@@ -1,10 +1,6 @@
 <script lang="ts" setup>
 import type { InferResponseType } from "hono/client";
-import type {
-	LocationQueryRaw,
-	LocationQueryValue,
-	RouteLocationNormalizedLoaded,
-} from "vue-router";
+import type { LocationQueryRaw, LocationQueryValue } from "vue-router";
 
 import { getRegisterOptions, specialOrder } from "@/assets/data/static-filter-data";
 import type { SortOder, TableColumn } from "@/components/data-table.vue";
@@ -23,9 +19,16 @@ usePageMetadata({
 
 const registerOptions = getRegisterOptions(t);
 
-const surveyParams = [route.query.sr]
-	.flat()
-	.filter((value): value is string => value === "1" || value === "2");
+const getQueryArray = (key: string): Array<LocationQueryValue> => {
+	const value = route.query[key];
+	if (Array.isArray(value)) return value;
+	if (typeof value === "string") return [value];
+	return [];
+};
+
+const surveyParams = getQueryArray("sr").filter(
+	(value): value is string => value === "1" || value === "2",
+);
 const activeSurveyRounds = ref<Array<string>>(surveyParams.length ? surveyParams : ["1", "2"]);
 const open = ref(false);
 const { questions, status: questionsStatus } = await useQuestions(() =>
@@ -93,12 +96,16 @@ const activeVariantsQuery = computed(() => {
 const initialQuestion =
 	mappedQuestions.value.find((question) => question.id === 11) ?? mappedQuestions.value[0];
 
-const activeAgeGroup = ref([0, 100]);
+const [ageParam] = getQueryArray("a");
+const registerParams = getQueryArray("r");
+const variantParams = getQueryArray("v");
+
+const activeAgeGroup = ref(ageParam ? ageParam.split(",").map(Number) : [0, 100]);
 const activeQuestion = ref<(typeof mappedQuestions.value)[number] | undefined>(initialQuestion);
 const activePageSizeQuery = ref<number>(100);
 const activePageSize = ref<string>("100");
-const activeRegisters = ref<Array<string>>(["all"]);
-const activeVariants = ref<Array<string>>(["all"]);
+const activeRegisters = ref(registerParams.length ? registerParams.map(String) : ["all"]);
+const activeVariants = ref(variantParams.length ? variantParams.map(String) : ["all"]);
 const registerSelectOpen = ref(false);
 const variantSelectOpen = ref(false);
 // const debouncedActiveAgeGroup = refDebounced(activeAgeGroup, 250); // using debounce prevents useFetch's native req cancelling
@@ -200,11 +207,7 @@ const tableQuery = computed(() => ({
 	dir: activeSortDirection.value,
 	surveyIds: activeSurveyRounds.value,
 }));
-const {
-	data: tableDataRaw,
-	status,
-	refresh,
-} = await useAsyncData(
+const { data: tableDataRaw, status } = await useAsyncData(
 	() => `db-table:${activeQuestionId.value}:${JSON.stringify(tableQuery.value)}`,
 	async () => {
 		if (activeQuestionId.value === undefined) return { responses: [], totalResults: 0 };
@@ -307,31 +310,6 @@ const updateUrlParams = async () => {
 	await router.replace({ query: getFilterQuery() });
 };
 
-const getQueryArray = (
-	route: RouteLocationNormalizedLoaded,
-	key: string,
-): Array<LocationQueryValue> => {
-	const value = route.query[key];
-	if (Array.isArray(value)) return value;
-	if (typeof value === "string") return [value];
-	return [];
-};
-
-const initializeFromUrl = () => {
-	const ageParams = getQueryArray(route, "a");
-	if (ageParams.length > 0 && ageParams[0]) {
-		activeAgeGroup.value = ageParams[0].split(",").map(Number);
-	}
-	const registerParams = getQueryArray(route, "r");
-	if (registerParams.length > 0) {
-		activeRegisters.value = registerParams.map(String);
-	}
-	const variantParams = getQueryArray(route, "v");
-	if (variantParams.length > 0) {
-		activeVariants.value = variantParams.map(String);
-	}
-};
-
 const goToMapsPage = async (): Promise<void> => {
 	await navigateTo({
 		path: localePath("/maps"),
@@ -365,7 +343,17 @@ const handleDownload = async (): Promise<void> => {
 		const questionName =
 			questions.value?.find((q) => q.id === activeQuestionId.value)?.phenomenon_name ?? "undefined";
 		const fileName = `db-${questionName.toLowerCase()}`;
-		downloadCSV(result.responses, columns.value, fileName);
+		const downloadColumns = [
+			...columns.value,
+			{ label: t("DataTable.longitude"), value: "lon" },
+			{ label: t("DataTable.latitude"), value: "lat" },
+		];
+		const rows = result.responses.map((response) => ({
+			...response,
+			lon: response.lon ?? "",
+			lat: response.lat ?? "",
+		}));
+		downloadCSV(rows, downloadColumns, fileName);
 	}
 };
 
@@ -389,8 +377,6 @@ const citation = computed(() => {
 
 	return `${phenomenonName} - Belegdaten. In: LexAT21: Atlas zur lexikalischen Variation in Österreich im 21. Jahrhundert. Herausgegeben von Alexandra N. Lenz. ${url}, abgerufen am ${formattedDate}.`;
 });
-
-initializeFromUrl();
 
 onMounted(() => {
 	void updateUrlParams();
@@ -526,8 +512,6 @@ const resetOnboarding = () => {
 	localStorage.removeItem("db-onboarding");
 	onboardingWrapper.value?.startOnboarding();
 };
-
-await refresh(); // manually refetch using updated state
 </script>
 
 <template>

@@ -41,9 +41,23 @@ const items = computed<Array<NavigationMenuItem>>(() => [
 		],
 	},
 	{
-		label: $t("AppHeader.links.maps"),
-		to: "/maps",
-		active: isActive("/maps"),
+		label: $t("AppHeader.links.visualization"),
+		ui: { childList: "grid-cols-1", childLink: "flex-row items-center gap-3" },
+		active: isActive("/maps") || isActive("/compare"),
+		children: [
+			{
+				label: $t("AppHeader.links.maps"),
+				icon: "i-lucide-map",
+				to: localePath("/maps"),
+				active: isActive("/maps"),
+			},
+			{
+				label: $t("AppHeader.links.compare"),
+				icon: "i-lucide-columns-2",
+				to: localePath("/compare"),
+				active: isActive("/compare"),
+			},
+		],
 	},
 	{
 		label: $t("AppHeader.links.db"),

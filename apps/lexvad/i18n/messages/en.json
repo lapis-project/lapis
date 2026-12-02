@@ -69,7 +69,7 @@
 		"joint-map": "Joint map",
 		"fill": "Fill: {phenomenon}",
 		"outline": "Outline: {phenomenon}",
-		"common-entries": "Common entries",
+		"common-entries": "Common entries | common entries",
 		"cramers-v": "Strength of link (Cramér's V)",
 		"cramers-v-tooltip": "Shows how closely the variants of the two phenomena are related in the common entries. It ranges from 0 (no association) to 1 (complete association): below 0.3 is weak, from 0.3 medium, from 0.5 strong.",
 		"variants": "Variants",

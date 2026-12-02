@@ -9,6 +9,7 @@ const emit = defineEmits<{
 }>();
 
 const datasetId = useMapDataset(props.mapId);
+const datasetStore = useDatasetStore();
 const activeQuestion = defineModel<string>("question", { default: "Gießkanne" });
 const activeVariants = defineModel<Array<string>>("variants", { default: () => [] });
 
@@ -25,6 +26,11 @@ const mappedQuestions = computed(() => {
 </script>
 <template>
 	<div class="min-w-0 rounded-lg border p-5">
+		<DatasetSwitcher
+			v-if="datasetStore.hasCustomDatasets"
+			class="mb-5 border-b border-muted pb-5"
+			:map-id="mapId"
+		></DatasetSwitcher>
 		<div class="flex max-w-full flex-wrap items-end gap-5">
 			<div id="phenomenon" class="min-w-48 flex-1">
 				<div class="mb-1 ml-1 flex gap-1 text-sm font-semibold text-muted-foreground">

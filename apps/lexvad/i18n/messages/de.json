@@ -69,7 +69,7 @@
 		"joint-map": "Gemeinsame Karte",
 		"fill": "Füllung: {phenomenon}",
 		"outline": "Umriss: {phenomenon}",
-		"common-entries": "Gemeinsame Einträge",
+		"common-entries": "Gemeinsame Einträge | gemeinsame Einträge",
 		"cramers-v": "Stärke des Zusammenhangs (Cramérs V)",
 		"cramers-v-tooltip": "Zeigt, wie eng die Varianten der beiden Phänomene in den gemeinsamen Einträgen zusammenhängen. Der Wert reicht von 0 (kein Zusammenhang) bis 1 (vollständiger Zusammenhang): unter 0,3 schwach, ab 0,3 mittel, ab 0,5 stark.",
 		"variants": "Varianten",

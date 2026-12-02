@@ -12,7 +12,6 @@ const links = computed(
 			},
 		] satisfies Array<NavigationMenuItem>,
 );
-const datasetStore = useDatasetStore();
 </script>
 
 <template>
@@ -51,9 +50,6 @@ const datasetStore = useDatasetStore();
 								</span>
 							</template>
 						</UNavigationMenu>
-					</template>
-					<template #footer>
-						<DatasetSwitcher v-if="datasetStore.hasCustomDatasets" map-id="left"></DatasetSwitcher>
 					</template>
 				</UDashboardSidebar>
 

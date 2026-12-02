@@ -185,6 +185,9 @@ const comparisonStats = computed(() => {
 					v-model="comparisonMatchMode"
 					variant="outline"
 				></UToggleGroup>
+				<span class="text-muted-foreground text-xs"
+					>{{ entryOverlap.common }} {{ t("Comparison.common-entries", 2) }}</span
+				>
 				<template v-if="comparisonMatchMode === 'location'">
 					<div class="my-1 self-stretch border-l border-border" role="separator"></div>
 					<span class="text-sm font-semibold text-muted-foreground">{{

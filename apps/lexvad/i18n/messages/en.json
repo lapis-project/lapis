@@ -79,7 +79,7 @@
 		"association-medium": "medium",
 		"association-strong": "strong",
 		"cramers-v-unavailable": "Needs at least two variants per side",
-		"statistics-description": "Informants are paired by id, or by place within a radius. Each pair adds 1 to the flows; an answer with several variants is split into equal shares. \n The joint map draws each location: the fill is the left phenomenon’s variant, the outline the right one’s."
+		"statistics-description": "Entries are paired by questionnaire ID or by location; for locations, a radius can also be set. Each paired entry counts once in total in the variant flow: if it matches several locations, it is split equally among them. If a questionnaire or location has several variants, they are counted in proportion to their frequency.\nThe joint map shows all paired entries: the fill stands for the variant of the left phenomenon, the outline for that of the right one. If there are several variants, the first one is shown. If there is no counterpart at the same location, only the fill or only the outline appears."
 	},
 	"DatasetFields": {
 		"Item": "Variable",

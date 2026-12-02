@@ -79,7 +79,7 @@
 		"association-medium": "mittel",
 		"association-strong": "stark",
 		"cramers-v-unavailable": "Benötigt mindestens zwei Varianten je Seite",
-		"statistics-description": "Informants are paired by id, or by place within a radius. Each pair adds 1 to the flows; an answer with several variants is split into equal shares, as everywhere in the workbench. \n The joint map draws each informant who answered both: the fill is the left phenomenon’s variant, the outline the right one’s."
+		"statistics-description": "Einträge werden über die ID des Fragebogens oder über den Ort einander zugeordnet; beim Ort lässt sich zusätzlich ein Radius einstellen. Jeder zugeordnete Eintrag zählt im Variantenfluss insgesamt einmal: Passt er zu mehreren Orten, wird er gleichmäßig auf sie aufgeteilt. Kommen in einem Fragebogen oder an einem Ort mehrere Varianten vor, werden sie anteilig nach ihrer Häufigkeit gezählt.\nDie gemeinsame Karte zeigt alle zugeordneten Einträge: Die Füllung steht für die Variante des linken Phänomens, der Umriss für die des rechten. Bei mehreren Varianten wird die erste dargestellt. Fehlt am selben Ort ein Gegenstück, erscheint nur die Füllung oder nur der Umriss."
 	},
 	"DatasetFields": {
 		"Item": "Variable",

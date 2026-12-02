@@ -8,5 +8,7 @@ export default defineAppConfig({
 				{ variant: "link", class: "focus-visible:ring-0" },
 			],
 		},
+		dashboardPanel: { slots: { root: "min-h-0" } },
+		dashboardSidebar: { slots: { root: "min-h-0" } },
 	},
 });

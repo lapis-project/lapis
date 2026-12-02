@@ -6,7 +6,7 @@ definePageMeta({ layout: "analytics" });
 </script>
 
 <template>
-	<UDashboardPanel id="home" :ui="{ root: 'min-h-full' }">
+	<UDashboardPanel id="home">
 		<template #body>
 			<ComparisonView></ComparisonView>
 		</template>

@@ -12,6 +12,7 @@ const links = computed(
 			},
 		] satisfies Array<NavigationMenuItem>,
 );
+const datasetStore = useDatasetStore();
 </script>
 
 <template>
@@ -19,8 +20,8 @@ const links = computed(
 		<SkipLink target-id="main-content">{{ t("DefaultLayout.skip-to-main-content") }}</SkipLink>
 
 		<AppHeader />
-		<UMain id="main-content" :tabindex="-1" :ui="{ base: 'flex-1 min-h-0 overflow-y-auto' }">
-			<UDashboardGroup unit="rem" :ui="{ base: 'static' }">
+		<UMain id="main-content" :tabindex="-1" :ui="{ base: 'min-h-0' }">
+			<UDashboardGroup unit="rem" :ui="{ base: 'static h-[calc(100svh-var(--ui-header-height))]' }">
 				<UDashboardSidebar id="default" collapsible resizable class="bg-elevated/25">
 					<template #header="{ collapsed }" class="float-left">
 						<span v-if="!collapsed" class="font-semibold">{{
@@ -50,6 +51,9 @@ const links = computed(
 								</span>
 							</template>
 						</UNavigationMenu>
+					</template>
+					<template #footer>
+						<DatasetSwitcher v-if="datasetStore.hasCustomDatasets" map-id="left"></DatasetSwitcher>
 					</template>
 				</UDashboardSidebar>
 

@@ -103,6 +103,19 @@ export function getRegisterOptions(t: TranslateFn): Array<DropdownOption> {
 	];
 }
 
+export function getRegisterGroupOptions(t: TranslateFn) {
+	const options = getRegisterOptions(t);
+
+	return options.flatMap(({ label, value, level, group }) => {
+		if (level !== 1 || label === null || value === null) return [];
+
+		const children = options.flatMap((option) =>
+			option.level === 2 && option.group === group && option.label !== null ? [option.label] : [],
+		);
+		return [{ label, value, registers: [label, ...children] }];
+	});
+}
+
 export const registerGroups = [
 	{
 		name: "dia",

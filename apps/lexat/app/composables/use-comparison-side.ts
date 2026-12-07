@@ -1,6 +1,6 @@
 import { getRegisterGroupOptions } from "@/assets/data/static-filter-data";
 import type { SurveyResponse } from "@/types/feature-collection";
-import { getComparisonAnswers, groupVariantsByInformant } from "@/utils/variant-flow";
+import { getComparisonAnswers, summarizeComparisonAnswers } from "@/utils/variant-flow";
 
 interface ComparisonSelection {
 	questionId?: number;
@@ -8,7 +8,11 @@ interface ComparisonSelection {
 	variants: Array<string>;
 }
 
-export function useComparisonSide(side: "left" | "right", initialQuestionId?: number) {
+export function useComparisonSide(
+	side: "left" | "right",
+	surveyRound: Readonly<Ref<string>>,
+	initialQuestionId?: number,
+) {
 	const { apiBaseUrl } = useRuntimeConfig().public;
 	const { locale } = useI18n();
 	const registerGroupOptions = getRegisterGroupOptions(useTranslations());
@@ -24,47 +28,57 @@ export function useComparisonSide(side: "left" | "right", initialQuestionId?: nu
 		requestKey,
 		async (_nuxtApp, { signal }) => {
 			const id = questionId.value;
+			const round = surveyRound.value;
 			const responses =
 				id === undefined
 					? []
 					: await $fetch<Array<Pick<SurveyResponse, "informants">>>("/questions", {
 							baseURL: apiBaseUrl,
-							query: { projectId: "1", phenomenonId: id },
+							query: { projectId: "1", phenomenonId: id, surveyIds: round },
 							signal,
 						});
-			return { id, answers: getComparisonAnswers(responses) };
+			return { id, round, answers: getComparisonAnswers(responses) };
 		},
 		{ immediate: initialQuestionId !== undefined },
 	);
 
-	watch(questionId, (id) => {
+	watch([questionId, surveyRound], ([id]) => {
 		if (id === undefined) clear();
 		else void execute();
 	});
 
 	const answers = computed(() => {
 		const result = data.value;
-		return result && result.id === questionId.value ? result.answers : [];
+		return result && result.id === questionId.value && result.round === surveyRound.value
+			? result.answers
+			: [];
 	});
 	const collator = computed(() => new Intl.Collator(locale.value));
 
-	const variantsByInformant = computed(() => {
+	const summary = computed(() => {
 		const registers = registerGroupOptions
 			.filter(({ value }) => selection.value.registerGroupIds.includes(value))
 			.flatMap(({ registers }) => registers);
-		return groupVariantsByInformant(answers.value, registers);
+		return summarizeComparisonAnswers(answers.value, registers);
 	});
-	const variantOptions = computed(() => {
-		const variants = new Set<string>();
-		for (const answers of variantsByInformant.value.values()) {
-			for (const variant of answers) variants.add(variant);
-		}
-		return [...variants].toSorted(collator.value.compare);
+	const variantsByInformant = computed(() => summary.value.variantsByInformant);
+	const variantOptions = computed(() =>
+		[...summary.value.countsByVariant.keys()].toSorted(collator.value.compare),
+	);
+	const attestationCounts = computed(() => {
+		const selected = new Set(selection.value.variants);
+		return [...summary.value.countsByVariant]
+			.filter(([variant]) => selected.size === 0 || selected.has(variant))
+			.toSorted(([a, aCount], [b, bCount]) => bCount - aCount || collator.value.compare(a, b));
 	});
+
+	function resetSelection(id?: number) {
+		selection.value = { questionId: id, registerGroupIds: [], variants: [] };
+	}
 
 	function selectQuestion(id: number | null | undefined) {
 		if (id != null && id !== questionId.value) {
-			selection.value = { questionId: id, registerGroupIds: [], variants: [] };
+			resetSelection(id);
 		}
 	}
 
@@ -81,6 +95,8 @@ export function useComparisonSide(side: "left" | "right", initialQuestionId?: nu
 		registerGroupOptions,
 		variantOptions,
 		variantsByInformant,
+		attestationCounts,
+		resetSelection,
 		selectQuestion,
 		selectRegisterGroups,
 		retry: execute,

@@ -15,19 +15,30 @@ usePageMetadata({
 	title: computed(() => t("ComparePage.title")),
 });
 
-const { questions, status: questionsStatus } = await useQuestions();
+const surveyRound = ref<"1" | "2">("1");
+const surveyRoundOptions = computed(() => [
+	{ value: "1" as const, label: t("MapsPage.selection.survey.options.one") },
+	{ value: "2" as const, label: t("MapsPage.selection.survey.options.two") },
+]);
+const [roundOne, roundTwo] = await Promise.all([useQuestions("1"), useQuestions("2")]);
+const activeQuestions = computed(() => (surveyRound.value === "1" ? roundOne : roundTwo));
+const questionsStatus = computed(() => activeQuestions.value.status.value);
 const phenomena = computed(() => {
 	const byId = new Map<number, string>();
-	for (const { id, phenomenon_name } of questions.value ?? []) {
+	for (const { id, phenomenon_name } of activeQuestions.value.questions.value ?? []) {
 		if (phenomenon_name) byId.set(id, phenomenon_name);
 	}
 	return Array.from(byId, ([value, label]) => ({ value, label }));
 });
 
-const defaultPhenomenonId =
-	phenomena.value.find(({ value }) => value === 11)?.value ?? phenomena.value[0]?.value;
-const left = useComparisonSide("left", defaultPhenomenonId);
-const right = useComparisonSide("right", defaultPhenomenonId);
+const defaultPhenomenonId = computed(() => {
+	const preferredId = surveyRound.value === "1" ? 11 : 46;
+	return (
+		phenomena.value.find(({ value }) => value === preferredId)?.value ?? phenomena.value[0]?.value
+	);
+});
+const left = useComparisonSide("left", surveyRound, defaultPhenomenonId.value);
+const right = useComparisonSide("right", surveyRound, defaultPhenomenonId.value);
 const sides = [left, right];
 const selectedSides = computed(() =>
 	sides.filter(({ selection }) => selection.questionId !== undefined),
@@ -84,6 +95,12 @@ const comparisonStats = computed(() => {
 	];
 });
 
+function selectSurveyRound(round: typeof surveyRound.value) {
+	if (round === surveyRound.value) return;
+	surveyRound.value = round;
+	for (const side of sides) side.resetSelection(defaultPhenomenonId.value);
+}
+
 function swapSelections() {
 	[left.selection, right.selection] = [right.selection, left.selection];
 }
@@ -96,6 +113,33 @@ function retryFailedSelections() {
 <template>
 	<MainContent class="container flex min-w-0 flex-col gap-6 py-8">
 		<PageTitle class="sr-only">{{ t("ComparePage.title") }}</PageTitle>
+		<fieldset role="radiogroup" aria-labelledby="comparison-survey-round-label" class="self-start">
+			<legend id="comparison-survey-round-label" class="mb-1 text-sm font-medium">
+				{{ t("ComparePage.survey-round") }}
+			</legend>
+			<div class="inline-flex -space-x-px">
+				<label
+					v-for="{ value, label } in surveyRoundOptions"
+					:key="value"
+					class="relative cursor-pointer border px-3 py-1.5 text-sm font-medium whitespace-nowrap first:rounded-s-lg last:rounded-e-lg has-focus-visible:z-20 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-inverted"
+					:class="
+						surveyRound === value
+							? 'z-10 border-inverted bg-inverted text-inverted'
+							: 'border-muted bg-default text-default hover:bg-elevated'
+					"
+				>
+					<input
+						type="radio"
+						name="comparison-survey-round"
+						:value="value"
+						:checked="surveyRound === value"
+						class="absolute inset-0 size-full cursor-pointer opacity-0"
+						@change="selectSurveyRound(value)"
+					/>
+					{{ label }}
+				</label>
+			</div>
+		</fieldset>
 
 		<p v-if="questionsStatus === 'error'" role="alert" class="text-error">
 			{{ t("ComparePage.phenomena-error") }}
@@ -212,49 +256,100 @@ function retryFailedSelections() {
 				</div>
 			</dl>
 
-			<section class="min-w-0 rounded-lg border border-muted p-4 sm:p-5">
-				<h2 class="text-lg font-semibold">{{ t("ComparePage.variant-flow") }}</h2>
-				<div v-if="failedSides.length > 0" class="mt-2 flex flex-wrap items-center gap-3">
-					<p role="alert" class="text-error">{{ t("ComparePage.responses-error") }}</p>
-					<UButton color="neutral" size="sm" variant="outline" @click="retryFailedSelections">
-						{{ t("ComparePage.retry") }}
-					</UButton>
-				</div>
-				<p v-else-if="selectedSides.length < sides.length" class="mt-2 text-muted">
-					{{ t("ComparePage.select-both") }}
-				</p>
-				<p v-else-if="!loading && flow.links.length === 0" role="status" class="mt-2 text-muted">
-					{{ t("ComparePage.no-matches") }}
-				</p>
-				<template v-else>
-					<p class="mt-2 text-sm text-muted">{{ t("ComparePage.weighting") }}</p>
-					<figure class="mt-5 w-full min-w-0">
-						<figcaption class="mb-2 grid grid-cols-2 gap-4 text-sm font-semibold wrap-anywhere">
-							<p>{{ leftLabel }}</p>
-							<p class="text-right">{{ rightLabel }}</p>
-						</figcaption>
-						<div
-							class="w-full overflow-hidden"
-							:style="{ height: `${plotHeight}px` }"
-							:role="loading ? undefined : 'img'"
-							:aria-label="loading ? undefined : `${leftLabel} → ${rightLabel}`"
-						>
+			<div class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-5">
+				<section
+					aria-labelledby="variant-flow-heading"
+					class="min-w-0 rounded-lg border border-muted p-4 sm:p-5"
+				>
+					<h2 id="variant-flow-heading" class="text-lg font-semibold">
+						{{ t("ComparePage.variant-flow") }}
+					</h2>
+					<div v-if="failedSides.length > 0" class="mt-2 flex flex-wrap items-center gap-3">
+						<p role="alert" class="text-error">{{ t("ComparePage.responses-error") }}</p>
+						<UButton color="neutral" size="sm" variant="outline" @click="retryFailedSelections">
+							{{ t("ComparePage.retry") }}
+						</UButton>
+					</div>
+					<p v-else-if="selectedSides.length < sides.length" class="mt-2 text-muted">
+						{{ t("ComparePage.select-both") }}
+					</p>
+					<p v-else-if="!loading && flow.links.length === 0" role="status" class="mt-2 text-muted">
+						{{ t("ComparePage.no-matches") }}
+					</p>
+					<template v-else>
+						<p class="mt-2 text-sm text-muted">{{ t("ComparePage.weighting") }}</p>
+						<figure class="mt-5 w-full min-w-0">
+							<figcaption class="mb-2 grid grid-cols-2 gap-4 text-sm font-semibold wrap-anywhere">
+								<p>{{ leftLabel }}</p>
+								<p class="text-right">{{ rightLabel }}</p>
+							</figcaption>
 							<div
-								v-if="loading"
-								role="status"
-								class="grid h-full place-items-center rounded-md bg-elevated/50"
+								class="w-full overflow-hidden"
+								:style="{ height: `${plotHeight}px` }"
+								:role="loading ? undefined : 'img'"
+								:aria-label="loading ? undefined : `${leftLabel} → ${rightLabel}`"
 							>
-								<p class="text-sm text-muted">{{ t("ComparePage.loading-responses") }}</p>
+								<div
+									v-if="loading"
+									role="status"
+									class="grid h-full place-items-center rounded-md bg-elevated/50"
+								>
+									<p class="text-sm text-muted">{{ t("ComparePage.loading-responses") }}</p>
+								</div>
+								<VariantFlowCard
+									v-else
+									:links="flow.links"
+									:matched-informants="flow.matchedInformants"
+								/>
 							</div>
-							<VariantFlowCard
-								v-else
-								:links="flow.links"
-								:matched-informants="flow.matchedInformants"
-							/>
+						</figure>
+					</template>
+				</section>
+
+				<section
+					aria-labelledby="attestation-counts-heading"
+					class="min-w-0 rounded-lg border border-muted p-4 sm:p-5"
+				>
+					<h2 id="attestation-counts-heading" class="text-lg font-semibold">
+						{{ t("ComparePage.attestation-counts") }}
+					</h2>
+					<div class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2">
+						<div
+							v-for="side in sides"
+							:key="side.side"
+							class="row-span-2 grid min-w-0 grid-rows-subgrid"
+						>
+							<h3 class="text-sm font-semibold wrap-anywhere">
+								{{
+									(side.side === "left" ? leftLabel : rightLabel) || t(`ComparePage.${side.side}`)
+								}}
+							</h3>
+							<p v-if="side.selection.questionId === undefined" class="text-sm text-muted">
+								{{ t("ComparePage.select-phenomenon") }}
+							</p>
+							<p v-else-if="side.status === 'error'" class="text-sm text-error">
+								{{ t("ComparePage.responses-error") }}
+							</p>
+							<p v-else-if="side.status !== 'success'" role="status" class="text-sm text-muted">
+								{{ t("ComparePage.loading-responses") }}
+							</p>
+							<p v-else-if="side.attestationCounts.length === 0" class="text-sm text-muted">
+								{{ t("ComparePage.no-attestations") }}
+							</p>
+							<dl v-else class="divide-y divide-muted border-t border-muted text-sm">
+								<div
+									v-for="[variant, count] in side.attestationCounts"
+									:key="variant"
+									class="flex items-baseline justify-between gap-2 py-1.5"
+								>
+									<dt class="min-w-0 wrap-anywhere">{{ variant }}</dt>
+									<dd class="shrink-0 font-medium tabular-nums">{{ n(count) }}</dd>
+								</div>
+							</dl>
 						</div>
-					</figure>
-				</template>
-			</section>
+					</div>
+				</section>
+			</div>
 		</template>
 	</MainContent>
 </template>

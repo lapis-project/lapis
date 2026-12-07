@@ -31,20 +31,22 @@ export function getComparisonAnswers(
 	return answers;
 }
 
-export function groupVariantsByInformant(
+export function summarizeComparisonAnswers(
 	answers: ReadonlyArray<ComparisonAnswer>,
 	registers: ReadonlyArray<string>,
-): InformantVariants {
+) {
 	const selectedRegisters = new Set(registers);
-	const byInformant = new Map<number, Set<string>>();
+	const variantsByInformant = new Map<number, Set<string>>();
+	const countsByVariant = new Map<string, number>();
 
 	for (const { informantId, register, variant } of answers) {
 		if (selectedRegisters.size > 0 && !selectedRegisters.has(register)) continue;
-		const variants = byInformant.get(informantId) ?? new Set<string>();
+		const variants = variantsByInformant.get(informantId) ?? new Set<string>();
 		variants.add(variant);
-		byInformant.set(informantId, variants);
+		variantsByInformant.set(informantId, variants);
+		countsByVariant.set(variant, (countsByVariant.get(variant) ?? 0) + 1);
 	}
-	return byInformant;
+	return { variantsByInformant, countsByVariant };
 }
 
 function filterInformantVariants(

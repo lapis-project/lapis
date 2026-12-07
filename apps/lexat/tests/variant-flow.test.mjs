@@ -6,7 +6,7 @@ import { getRegisterGroupOptions } from "../app/assets/data/static-filter-data.t
 import {
 	countVariantFlow,
 	getComparisonAnswers,
-	groupVariantsByInformant,
+	summarizeComparisonAnswers,
 } from "../app/utils/variant-flow.ts";
 
 function informant(informant_id, answers) {
@@ -37,8 +37,14 @@ const rightAnswers = getComparisonAnswers([
 		],
 	},
 ]);
-const left = groupVariantsByInformant(leftAnswers, []);
-const right = groupVariantsByInformant(rightAnswers, []);
+const { variantsByInformant: left, countsByVariant } = summarizeComparisonAnswers(leftAnswers, []);
+const { variantsByInformant: right } = summarizeComparisonAnswers(rightAnswers, []);
+
+test("counts repeated attestations and answers from unmatched informants by register", () => {
+	assert.deepEqual(Object.fromEntries(countsByVariant), { A: 4, B: 1, unmatched: 1 });
+	const dialect = summarizeComparisonAnswers(leftAnswers, ["Dialect"]);
+	assert.deepEqual(Object.fromEntries(dialect.countsByVariant), { A: 2, unmatched: 1 });
+});
 
 test("splits one unit per common informant across distinct pairs", () => {
 	const { links, matchedInformants, onlyLeft, onlyRight } = countVariantFlow(left, right, [], []);
@@ -73,8 +79,8 @@ test("reports the observed variant counts and association from the fractional we
 });
 
 test("applies register and variant filters before calculating the split", () => {
-	const dialect = groupVariantsByInformant(leftAnswers, ["Dialect"]);
-	const standard = groupVariantsByInformant(rightAnswers, ["Standard"]);
+	const { variantsByInformant: dialect } = summarizeComparisonAnswers(leftAnswers, ["Dialect"]);
+	const { variantsByInformant: standard } = summarizeComparisonAnswers(rightAnswers, ["Standard"]);
 	assert.deepEqual(countVariantFlow(dialect, standard, ["A"], ["Y"]), {
 		links: [{ source: "A", target: "Y", value: 1 }],
 		matchedInformants: 1,
@@ -121,11 +127,11 @@ test("expands both comparison register groups to their member registers", () => 
 		},
 	]);
 	assert.deepEqual(
-		[...groupVariantsByInformant(answers, standard.registers).get(1)],
+		[...summarizeComparisonAnswers(answers, standard.registers).variantsByInformant.get(1)],
 		["A", "B", "C"],
 	);
 	assert.deepEqual(
-		[...groupVariantsByInformant(answers, nonstandard.registers).get(1)],
+		[...summarizeComparisonAnswers(answers, nonstandard.registers).variantsByInformant.get(1)],
 		["D", "E", "F"],
 	);
 });

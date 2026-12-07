@@ -179,6 +179,7 @@
 	},
 	"ComparePage": {
 		"title": "Vergleichsansicht",
+		"survey-round": "Fragebogenrunde",
 		"left": "Linke Auswahl",
 		"right": "Rechte Auswahl",
 		"select-phenomenon": "Phänomen auswählen",
@@ -186,6 +187,8 @@
 		"all-variants": "Alle Varianten",
 		"swap": "Auswahlen tauschen",
 		"variant-flow": "Variantenfluss",
+		"attestation-counts": "Belegzahlen",
+		"no-attestations": "Keine Belege für diese Auswahl.",
 		"loading-phenomena": "Phänomene werden geladen …",
 		"phenomena-error": "Die Phänomene konnten nicht geladen werden.",
 		"no-phenomena": "Es sind keine Phänomene verfügbar.",

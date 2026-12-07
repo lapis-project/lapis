@@ -179,6 +179,7 @@
 	},
 	"ComparePage": {
 		"title": "Comparison view",
+		"survey-round": "Survey round",
 		"left": "Left selection",
 		"right": "Right selection",
 		"select-phenomenon": "Select a phenomenon",
@@ -186,6 +187,8 @@
 		"all-variants": "All variants",
 		"swap": "Swap selections",
 		"variant-flow": "Variant flow",
+		"attestation-counts": "Attestation counts",
+		"no-attestations": "No attestations match the selection.",
 		"loading-phenomena": "Loading phenomena…",
 		"phenomena-error": "Could not load the phenomena.",
 		"no-phenomena": "No phenomena are available.",

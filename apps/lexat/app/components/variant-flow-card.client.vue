@@ -21,7 +21,6 @@ const reducedMotion = usePreferredReducedMotion();
 const chart = useTemplateRef("chart");
 const { width } = useElementSize(chart);
 const labelWidth = computed(() => Math.min(Math.floor(width.value * 0.26), 150));
-const counts = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 3 }));
 const percentages = computed(
 	() => new Intl.NumberFormat(locale.value, { style: "percent", maximumSignificantDigits: 3 }),
 );
@@ -73,7 +72,7 @@ const option = computed<ComposeOption<SankeySeriesOption | TooltipComponentOptio
 					? `${variantLabel(edge.source)} → ${variantLabel(edge.target)}`
 					: variantLabel(params.name);
 			const share = percentages.value.format(params.value / props.matchedInformants);
-			return `${format.encodeHTML(label)}<br>${counts.value.format(params.value)} · ${share}`;
+			return `${format.encodeHTML(label)}<br>${share}`;
 		},
 	},
 	series: [

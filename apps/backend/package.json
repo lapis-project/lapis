@@ -36,10 +36,10 @@
 		"@hono/valibot-validator": "^0.6.2",
 		"@imgproxy/imgproxy-node": "^1.1.0",
 		"@node-rs/argon2": "^2.2.2",
-		"dotenv": "^18.0.10",
+		"dotenv": "catalog:",
 		"fast-xml-parser": "^5.12.1",
 		"fast-xml-validator": "^1.4.4",
-		"hono": "^4.13.23",
+		"hono": "catalog:",
 		"kysely": "^0.29.9",
 		"node-cron": "^4.6.0",
 		"pg": "^8.23.1",
@@ -47,8 +47,8 @@
 		"valibot": "^1.5.0"
 	},
 	"devDependencies": {
-		"@acdh-oeaw/tsconfig": "^1.5.1",
-		"@types/node": "^26.6.11",
+		"@acdh-oeaw/tsconfig": "catalog:",
+		"@types/node": "catalog:",
 		"@types/node-cron": "^3.0.11",
 		"@types/pg": "^8.23.1",
 		"@vitest/coverage-v8": "^5.1.2",
@@ -60,6 +60,6 @@
 		"typescript": "catalog:",
 		"vite": "catalog:",
 		"vite-tsconfig-paths": "^6.1.1",
-		"vitest": "^5.1.2"
+		"vitest": "catalog:"
 	}
 }

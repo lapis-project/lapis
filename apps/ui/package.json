@@ -10,24 +10,24 @@
 	},
 	"dependencies": {
 		"@acdh-oeaw/lib": "^1.0.6",
-		"@iconify-json/lucide": "^1.2.161",
+		"@iconify-json/lucide": "catalog:",
 		"@lucide/vue": "catalog:",
-		"@vueuse/core": "^15.1.0",
+		"@vueuse/core": "catalog:",
 		"nuxt": "catalog:",
 		"vue": "catalog:",
 		"vue-i18n": "catalog:",
-		"vuedraggable": "^4.1.0"
+		"vuedraggable": "catalog:"
 	},
 	"devDependencies": {
-		"@acdh-oeaw/stylelint-config": "^4.0.0",
-		"@acdh-oeaw/tsconfig": "^1.5.1",
-		"@types/geojson": "^7946.0.16",
-		"@types/node": "^26.6.11",
+		"@acdh-oeaw/stylelint-config": "catalog:",
+		"@acdh-oeaw/tsconfig": "catalog:",
+		"@types/geojson": "catalog:",
+		"@types/node": "catalog:",
 		"npm-run-all2": "catalog:",
-		"stylelint": "^18.1.0",
+		"stylelint": "catalog:",
 		"typescript": "catalog:",
 		"vite": "catalog:",
-		"vue-tsc": "^3.3.14"
+		"vue-tsc": "catalog:"
 	},
 	"browserslist": {
 		"development": [

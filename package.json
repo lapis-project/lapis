@@ -41,13 +41,13 @@
 	"devDependencies": {
 		"@acdh-oeaw/commitlint-config": "^3.0.0",
 		"@commitlint/cli": "^21.3.0",
-		"@types/node": "^26.6.11",
+		"@types/node": "catalog:",
 		"lefthook": "catalog:",
 		"node-gyp": "^13.1.0",
-		"npm-run-all2": "^9.1.0",
+		"npm-run-all2": "catalog:",
 		"oxfmt": "catalog:",
 		"oxlint": "catalog:",
-		"stylelint": "^18.1.0",
+		"stylelint": "catalog:",
 		"typescript": "catalog:"
 	},
 	"commitlint": {

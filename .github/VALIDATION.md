@@ -9,13 +9,20 @@ configuration changes cannot bypass validation.
   disabled pending a separate PR to fix the existing type errors. Matrix jobs continue when another
   app fails. Before building, each job runs `nuxt prepare` for its shared layer (`ui` for
   LexAT/LexVAD, `shadcn` for Corpus) to generate the layer’s `.nuxt/tsconfig.json`.
+- **Backend tests** starts and seeds PostgreSQL with `db/backend_test_seed.sql`, builds the backend,
+  and runs its Vitest suite when backend or shared workspace/database files change (or when invoked
+  with `backend_only: true`).
 - **LexAT Playwright** prepares the `ui` layer, builds LexAT, starts and seeds PostgreSQL, runs its
-  existing Chromium suite, and uploads `apps/lexat/playwright-report/`. Only this job uses the
-  existing `testing` environment variables and secrets. Corpus and LexVAD do not yet have E2E
-  suites.
+  existing Chromium suite, and uploads `apps/lexat/playwright-report/`. Runs on non-backend/corpus
+  PRs and manual dispatches using the `testing` environment variables and secrets.
+- **Corpus Playwright** prepares the `shadcn` layer, builds Corpus, starts and seeds PostgreSQL with
+  `db/lapis_dump.sql`, generates synthetic transcript/audio/waveform fixtures for `instance_id = 3`,
+  runs its Chromium suite, and uploads `apps/corpus/playwright-report/`. Runs whenever a PR touches
+  `apps/backend/`, `apps/corpus/`, `apps/shadcn/`, or shared workspace/database/workflow files, as
+  well as on manual dispatches. LexVAD does not yet have an E2E suite.
 - **Validate** is the single required status check to select in branch protection or repository
-  rulesets. It succeeds only when every preceding job succeeds; failures, cancellations, and skipped
-  jobs fail the gate.
+  rulesets. It succeeds only when every scheduled job succeeds and only intentionally unselected
+  jobs are skipped.
 
 The app matrix uses local placeholder URLs and does not require testing secrets. Repository
 lint/format covers all workspaces, but dedicated build jobs currently cover only LexAT, Corpus, and

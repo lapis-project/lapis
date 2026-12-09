@@ -66,7 +66,7 @@ export default defineConfig({
 		},
 		{
 			name: "Corpus",
-			command: usePreviewServer ? "pnpm start" : "pnpm dev",
+			command: isCI ? "pnpm start-test" : usePreviewServer ? "pnpm start" : "pnpm dev",
 			url: `${frontendBaseUrl}/de`,
 			reuseExistingServer: !isCI,
 			timeout: 120_000,

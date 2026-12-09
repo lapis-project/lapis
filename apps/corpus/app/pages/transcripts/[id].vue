@@ -347,6 +347,7 @@ watch(
 
 										<div v-if="currentHighlightIndex !== 0" class="flex items-center gap-1">
 											<Button
+												aria-label="Vorheriger Treffer"
 												variant="ghost"
 												size="icon"
 												class="size-7"
@@ -361,6 +362,7 @@ watch(
 											</span>
 
 											<Button
+												aria-label="Nächster Treffer"
 												variant="ghost"
 												size="icon"
 												class="size-7"
@@ -487,7 +489,11 @@ watch(
 							<div
 								class="relative z-10 rounded p-2 h-full m-auto w-fit flex justify-center items-center gap-4 bg-white/80 text-black transition-all hover:bg-white"
 							>
-								<Button variant="ghost" @click="togglePlayback">
+								<Button
+									:aria-label="audioIsPlaying ? 'Wiedergabe pausieren' : 'Audio abspielen'"
+									variant="ghost"
+									@click="togglePlayback"
+								>
 									<PlayIcon v-if="!audioIsPlaying && !isLoading" :size="16" />
 									<div v-if="isLoading" class="w-full h-full z-0 pt-1">
 										<div
@@ -497,6 +503,7 @@ watch(
 									<PauseIcon v-if="audioIsPlaying" :size="16" />
 								</Button>
 								<Button
+									aria-label="Wiedergabe stoppen"
 									variant="ghost"
 									@click="
 										stopPlayback();

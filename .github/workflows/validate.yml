@@ -305,7 +305,6 @@ jobs:
 
       # Backend vars
       ALLOWED_ORIGINS: ${{ vars.ALLOWED_ORIGINS }}
-      AUDIO_DIR: ${{ runner.temp }}/corpus-e2e/audio
       BACKEND_PORT: ${{ vars.BACKEND_PORT }}
       NOSKE_CORPUS_NAME: ${{ vars.NOSKE_CORPUS_NAME || 'dioedbcorpus' }}
       NOSKE_INTERNAL_URL: ${{ vars.NOSKE_INTERNAL_URL || 'http://localhost:8080/bonito/run.cgi/' }}
@@ -313,7 +312,6 @@ jobs:
       PGHOST: ${{ vars.PGHOST }}
       PGPORT: ${{ vars.PGPORT }}
       PGUSER: ${{ vars.PGUSER }}
-      TRANSCRIPT_DIR: ${{ runner.temp }}/corpus-e2e/transcripts
 
       # Backend secrets
       IMGPROXY_KEY: ${{ secrets.IMGPROXY_KEY }}
@@ -361,6 +359,13 @@ jobs:
 
       - name: Prepare Corpus media fixtures
         run: |
+          TRANSCRIPT_DIR="$RUNNER_TEMP/corpus-e2e/transcripts"
+          AUDIO_DIR="$RUNNER_TEMP/corpus-e2e/audio"
+          {
+            echo "TRANSCRIPT_DIR=$TRANSCRIPT_DIR"
+            echo "AUDIO_DIR=$AUDIO_DIR"
+          } >> "$GITHUB_ENV"
+          export TRANSCRIPT_DIR AUDIO_DIR
           command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
           mkdir -p "$TRANSCRIPT_DIR/json" "$AUDIO_DIR/interviews"
           cp ./apps/backend/tests/fixtures/transcripts/json/1.json "$TRANSCRIPT_DIR/json/3.json"

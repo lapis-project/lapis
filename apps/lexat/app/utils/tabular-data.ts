@@ -93,8 +93,9 @@ export function parseDelimitedText(text: string, delimiter?: string): TabularDat
 function flattenValue(value: unknown): string {
 	if (value == null) return "";
 	if (Array.isArray(value)) return value.map(flattenValue).join("; ");
-	if (typeof value === "object") return JSON.stringify(value);
-	return String(value);
+	if (typeof value === "string") return value;
+	if (typeof value === "number" || typeof value === "boolean") return String(value);
+	return JSON.stringify(value) ?? "";
 }
 
 function toRecords(value: unknown): Array<Record<string, unknown>> {

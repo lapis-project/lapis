@@ -297,9 +297,10 @@ export async function getResultsByPhaen(
 			]);
 
 		if (surveyIds.length > 0) {
-			dbQuery = dbQuery.where(({ exists, selectFrom }) =>
-				exists(
-					selectFrom("survey_contains_task")
+			dbQuery = dbQuery.where((eb) =>
+				eb.exists(
+					eb
+						.selectFrom("survey_contains_task")
 						.select("survey_contains_task.task_id")
 						.whereRef("survey_contains_task.task_id", "=", "task.id")
 						.where("survey_contains_task.survey_id", "in", surveyIds),

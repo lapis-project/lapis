@@ -46,7 +46,6 @@ export default class PrintableAreaManager {
 		if (this.map === undefined) {
 			return;
 		}
-		this.mapResize = this.mapResize.bind(this);
 		this.map.on("resize", this.mapResize);
 		const clientWidth = this.map.getCanvas().clientWidth;
 		const clientHeight = this.map.getCanvas().clientHeight;
@@ -65,9 +64,9 @@ export default class PrintableAreaManager {
 		this.svgPath = path;
 	}
 
-	private mapResize() {
+	private readonly mapResize = () => {
 		this.generateCutOut();
-	}
+	};
 
 	public updateArea(width: number, height: number) {
 		this.width = width;
@@ -103,9 +102,8 @@ export default class PrintableAreaManager {
 			this.svgCanvas = undefined;
 		}
 
-		if (this.map !== undefined) {
-			this.map = undefined;
-		}
+		this.map?.off("resize", this.mapResize);
+		this.map = undefined;
 	}
 
 	/**

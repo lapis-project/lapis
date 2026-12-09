@@ -30,7 +30,7 @@ export function useSettingsProjectsFilter() {
 		}
 	};
 
-	load();
+	void load();
 
 	const isPending = computed(() => status.value === "pending");
 	const hasError = computed(() => status.value === "error");

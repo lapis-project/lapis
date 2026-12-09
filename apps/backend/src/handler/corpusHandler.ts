@@ -476,7 +476,7 @@ function formatLineDivAsTeiXml(refs: string, line: Record<PropertyKey, unknown>)
 
 function parseXmlConcordance(content: string): { content: string; hits: Array<XmlHit> } {
 	try {
-		if (SyntaxValidator.validate(content) !== true) {
+		if (!SyntaxValidator.validate(content)) {
 			throw new Error("Invalid NoSketch XML");
 		}
 	} catch {
@@ -492,7 +492,7 @@ function parseXmlConcordance(content: string): { content: string; hits: Array<Xm
 		trimValues: false,
 	});
 	const parsed = parser.parse(content) as {
-		export?: { concordance?: { line?: unknown | Array<unknown> } };
+		export?: { concordance?: { line?: unknown } };
 	};
 	const lines = parsed.export?.concordance?.line;
 	if (lines === undefined) {

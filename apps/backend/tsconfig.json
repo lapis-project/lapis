@@ -12,10 +12,11 @@
 		"esModuleInterop": true,
 		"allowSyntheticDefaultImports": true,
 		"allowImportingTsExtensions": true,
+		"rewriteRelativeImportExtensions": true,
 		"composite": true /** @see https://github.com/honojs/hono/issues/3109#issuecomment-2222892161 */,
 		"noEmit": false,
 		"emitDeclarationOnly": false,
 		"types": ["node", "node-cron", "pg"]
 	},
-	"exclude": ["dist", "node_modules"]
+	"exclude": ["coverage", "dist", "node_modules"]
 }

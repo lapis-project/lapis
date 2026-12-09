@@ -43,11 +43,8 @@ export function useTranscript(id: Ref<number | null>, format: string) {
 		}
 	};
 
-	load();
-
-	watch(id, () => {
-		load();
-	});
+	void load();
+	watch(id, load);
 
 	const isPending = computed(() => status.value === "pending");
 	const hasError = computed(() => status.value === "error");

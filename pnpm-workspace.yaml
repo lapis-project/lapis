@@ -27,7 +27,7 @@ catalog:
   cva: 1.0.0-beta.1
   dotenv: ^18.0.10
   echarts: ^6.1.0
-  hono: ^4.13.23
+  hono: ^5.0.0
   lefthook: ^2.2.4
   maplibre-gl: ^6.20.0
   "npm-run-all2": ^9.1.0

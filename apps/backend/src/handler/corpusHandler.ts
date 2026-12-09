@@ -736,7 +736,7 @@ type SearchErrorResponse = {
 
 type SearchContext = {
 	projectId: number;
-	rawQuery: Record<string, string>;
+	rawQuery: Record<string, string | undefined>;
 	output: InferOutput<typeof SearchQuerySchema>;
 	projects: Array<number>;
 	settings: Array<number>;

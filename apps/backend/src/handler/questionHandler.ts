@@ -206,7 +206,7 @@ const questions = new Hono<AppEnv>()
 			} else if (orderByParsed.startsWith("age")) {
 				orderByParsed = "age_group_name";
 			} else if (orderByParsed.startsWith("infid")) {
-				orderByParsed = "informant.comment";
+				orderByParsed = "informant.id";
 			} else {
 				orderByParsed = "";
 			}

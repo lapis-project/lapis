@@ -281,7 +281,7 @@ export async function getResultsByPhaen(
 				// Use one place record for both coordinates within the place-name group.
 				eb.fn.min("place.id").as("place_id"),
 				eb.ref("age_group.age_group_name").as("age"),
-				eb.ref("informant.comment").as("informant"),
+				eb.ref("informant.id").as("informant"),
 			])
 			.where("phenomenon.id", "=", phaenId)
 			.where("age_group.lower_limit", ">", lower_age_limit)
@@ -293,7 +293,7 @@ export async function getResultsByPhaen(
 				"variety.variety_name",
 				"place.place_name",
 				"age_group.age_group_name",
-				"informant.comment",
+				"informant.id",
 			]);
 
 		if (surveyIds.length > 0) {

@@ -74,7 +74,7 @@ jobs:
             echo "backend=false" >> "$GITHUB_OUTPUT"
           fi
 
-          if echo "$CHANGED_FILES" | grep -qvE '^apps/(backend|corpus|shadcn)/'; then
+          if echo "$CHANGED_FILES" | grep -qE "^apps/(backend|lexat|ui)/|$SHARED_PATTERN"; then
             echo "lexat_e2e=true" >> "$GITHUB_OUTPUT"
           else
             echo "lexat_e2e=false" >> "$GITHUB_OUTPUT"

@@ -19,6 +19,10 @@
 		"postinstall": "nuxt prepare",
 		"preinstall": "npx only-allow pnpm",
 		"start": "nuxt preview --dotenv ./.env.dev.local",
+		"test:e2e": "playwright test",
+		"test:e2e:codegen": "playwright codegen",
+		"test:e2e:install": "playwright install chromium",
+		"test:e2e:ui": "playwright test --ui",
 		"types:check": "pnpm --filter @lapis/backend build && nuxt typecheck",
 		"validate": "run-p format:check lint:check types:check"
 	},

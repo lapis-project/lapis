@@ -13,6 +13,7 @@ const config = defineConfig({
 		"apps/backend/private_data/**",
 		"apps/backend/src/types/db.d.ts",
 		"apps/backend/src/types/noske.d.ts",
+		"apps/corpus/e2e/snapshots/**",
 		"apps/lexat/e2e/snapshots/**",
 		".gitignore",
 		"db/**",

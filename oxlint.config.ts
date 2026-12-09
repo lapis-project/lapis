@@ -22,6 +22,7 @@ const config = defineConfig({
 		"db/**",
 	],
 	options: {
+		typeAware: true,
 		reportUnusedDisableDirectives: "warn",
 	},
 	plugins: ["eslint", "import", "oxc", "typescript", "unicorn"],

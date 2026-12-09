@@ -48,6 +48,7 @@
 		"oxfmt": "catalog:",
 		"oxlint": "catalog:",
 		"stylelint": "catalog:",
+		"tsrs": "7.1.0-rc.1",
 		"typescript": "catalog:"
 	},
 	"commitlint": {

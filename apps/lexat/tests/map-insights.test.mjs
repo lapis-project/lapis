@@ -32,7 +32,7 @@ const answers = [
 	{ annotation: "C", response: "c" },
 ];
 
-test("counts answers rather than locations or informants, including repeated answers", () => {
+await test("counts answers rather than locations or informants, including repeated answers", () => {
 	const points = [
 		{
 			id: "place",
@@ -64,7 +64,7 @@ test("counts answers rather than locations or informants, including repeated ans
 	);
 });
 
-test("counts register answers across locations and informants, including custom and missing registers", () => {
+await test("counts register answers across locations and informants, including custom and missing registers", () => {
 	const points = [
 		{
 			lon: 11,
@@ -119,7 +119,7 @@ test("counts register answers across locations and informants, including custom 
 	assert.deepEqual(countRegisters([]), {});
 });
 
-test("cooccurrences use the selected geography and exclude unknown regions and selected variants", () => {
+await test("cooccurrences use the selected geography and exclude unknown regions and selected variants", () => {
 	assert.deepEqual(regionalCooccurrences(answers, ["A"], "region", groups), { B: 1 });
 	assert.deepEqual(regionalCooccurrences(answers, ["A"], "bundesland", groups), { B: 2 });
 	assert.deepEqual(regionalCooccurrences(answers, ["A", "B"], "region", groups), { C: 1 });
@@ -131,7 +131,7 @@ test("cooccurrences use the selected geography and exclude unknown regions and s
 	]);
 });
 
-test("normalises groups after filtering, ungrouping, and changing phenomena without duplicate membership", () => {
+await test("normalises groups after filtering, ungrouping, and changing phenomena without duplicate membership", () => {
 	const input = [
 		{ id: "", label: "First", variants: ["A", "B", "removed"] },
 		{ id: "", label: "Second", variants: ["B", "C"] },
@@ -156,7 +156,7 @@ test("normalises groups after filtering, ungrouping, and changing phenomena with
 	);
 });
 
-test("shows only visible variants while preserving group identities and stored membership", () => {
+await test("shows only visible variants while preserving group identities and stored membership", () => {
 	const stored = normaliseGroups(
 		[{ label: "Together", variants: ["A", "B", "C"] }],
 		["A", "B", "C", "D"],
@@ -169,7 +169,7 @@ test("shows only visible variants while preserving group identities and stored m
 	assert.deepEqual(filterGroups(stored, ["A", "B", "C", "D"]), stored);
 });
 
-test("dragging visible variants preserves hidden members regardless of update order", () => {
+await test("dragging visible variants preserves hidden members regardless of update order", () => {
 	const stored = normaliseGroups(
 		[{ variants: ["A", "B", "C"] }, { variants: ["D", "E"] }],
 		["A", "B", "C", "D", "E"],
@@ -191,7 +191,7 @@ test("dragging visible variants preserves hidden members regardless of update or
 	assert.deepEqual(stored[1].variants, ["D", "E"]);
 });
 
-test("ungrouping visible variants retains hidden members and restores visible singletons", () => {
+await test("ungrouping visible variants retains hidden members and restores visible singletons", () => {
 	const stored = normaliseGroups(
 		[{ label: "Together", variants: ["A", "B", "C", "D"] }],
 		["A", "B", "C", "D"],
@@ -205,7 +205,7 @@ test("ungrouping visible variants retains hidden members and restores visible si
 	assert.equal(next[0].label, "Together");
 });
 
-test("locates real Austrian points in both boundary datasets and leaves foreign points unassigned", () => {
+await test("locates real Austrian points in both boundary datasets and leaves foreign points unassigned", () => {
 	const regions = JSON.parse(
 		readFileSync(
 			new URL(
@@ -224,7 +224,7 @@ test("locates real Austrian points in both boundary datasets and leaves foreign 
 	assert.equal(locatePoint([0, 0], states, "name"), undefined);
 });
 
-test("restores groups without ids and counts each location once per group", () => {
+await test("restores groups without ids and counts each location once per group", () => {
 	const restored = normaliseGroups(
 		[{ label: "Together", variants: ["A", "B", "removed"] }, { variants: ["B", "C"] }],
 		["A", "B", "C", "D"],

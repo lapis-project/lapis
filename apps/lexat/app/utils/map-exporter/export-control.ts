@@ -61,7 +61,7 @@ export default class MaplibreExportControl implements IControl {
 	protected includeLegend = true;
 
 	protected options: ControlOptions = {
-		PageSize: Size.A4 as SizeType,
+		PageSize: Size.A4,
 		PageOrientation: PageOrientation.Landscape,
 		Format: Format.JPEG,
 		DPI: DPI[300],
@@ -82,7 +82,6 @@ export default class MaplibreExportControl implements IControl {
 			options.attributionOptions,
 		);
 		this.options = Object.assign(this.options, options);
-		this.onDocumentClick = this.onDocumentClick.bind(this);
 	}
 
 	public getDefaultPosition(): ControlPosition {
@@ -290,7 +289,6 @@ export default class MaplibreExportControl implements IControl {
 		if (!this.controlContainer?.parentNode || !this.map || !this.exportButton) {
 			return;
 		}
-		this.exportButton.removeEventListener("click", this.onDocumentClick);
 		this.controlContainer.parentNode.removeChild(this.controlContainer);
 		document.removeEventListener("click", this.onDocumentClick);
 
@@ -302,7 +300,7 @@ export default class MaplibreExportControl implements IControl {
 		this.map = undefined;
 	}
 
-	private onDocumentClick(event: MouseEvent): void {
+	private readonly onDocumentClick = (event: MouseEvent): void => {
 		if (
 			this.controlContainer &&
 			!this.controlContainer.contains(event.target as Element) &&
@@ -313,7 +311,7 @@ export default class MaplibreExportControl implements IControl {
 			this.exportButton.style.display = "block";
 			this.togglePrintableArea(false);
 		}
-	}
+	};
 
 	private togglePrintableArea(state: boolean) {
 		if (this.options.PrintableArea === true) {

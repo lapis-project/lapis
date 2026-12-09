@@ -8,7 +8,7 @@ import type { WaveformData } from "@/types/api";
 const parseTime = (raw?: string | number | null): number | null => {
 	if (raw == null) return null;
 	if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
-	const s = decodeURIComponent(String(raw).trim());
+	const s = decodeURIComponent(raw.trim());
 
 	// ISO 8601 duration
 	const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/i.exec(s);
@@ -79,7 +79,13 @@ export function useAudioStream() {
 		const doSeek = () => {
 			el!.currentTime = secs; // <- THIS triggers Range to backend
 			if (autoplay) el!.play().catch(() => {});
-			if (syncUrl) router.replace({ query: { ...route.query, t: formatClock(secs) } });
+			if (syncUrl) {
+				router
+					.replace({ query: { ...route.query, t: formatClock(secs) } })
+					.catch((error: unknown) => {
+						console.error("Could not update the audio position in the URL:", error);
+					});
+			}
 		};
 
 		if (el && el.readyState >= 1) doSeek(); // HAVE_METADATA
@@ -93,7 +99,7 @@ export function useAudioStream() {
 	function loadTrack(newBasename: string, startAt?: string | number) {
 		basename.value = newBasename;
 		// switching src resets readyState; queue an initial seek if provided
-		const secs = parseTime(startAt as any);
+		const secs = parseTime(startAt);
 		desiredStart.value = secs == null ? null : secs;
 		// The <audio> element will pick up the new :src from `src` computed.
 		// We don't call el.src = … here to keep it declarative in the component.

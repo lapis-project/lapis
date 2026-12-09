@@ -166,7 +166,7 @@ cms
 			try {
 				await linkAuthorsToPost(articleIdParsed, body.authors);
 			} catch (e) {
-				return c.json(`Error while updating author, ${e}`, 500);
+				return c.json(`Error while updating author, ${String(e)}`, 500);
 			}
 		}
 
@@ -238,22 +238,7 @@ cms
 				next: totalCount > pageSizeParsed + queryOffset ? nextUrl.href : null,
 				currentPage: requestUrl.href,
 				totalResults: totalCount,
-				articles: articles as Array<{
-					post_id: number;
-					title: string;
-					alias: string;
-					content: string;
-					abstract: string;
-					status: string | null;
-					post_type: string;
-					authors: Array<{
-						user_id: number;
-						username: string;
-						email: string;
-						firstname: string;
-						lastname: string;
-					}>;
-				}>,
+				articles: articles,
 			},
 			200,
 		);

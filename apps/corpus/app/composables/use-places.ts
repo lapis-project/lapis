@@ -30,7 +30,7 @@ export function usePlaces(projectId: number) {
 		}
 	};
 
-	load();
+	void load();
 
 	const isPending = computed(() => status.value === "pending");
 	const hasError = computed(() => status.value === "error");

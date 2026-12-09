@@ -21,7 +21,7 @@ function build(text = csv) {
 	return buildDatasetEntries(parsed.rows, detectFieldMapping(parsed.columns));
 }
 
-test("maps LexAT columns and preserves repeated informants, demographics, and answers", () => {
+await test("maps LexAT columns and preserves repeated informants, demographics, and answers", () => {
 	const { entries, report } = build();
 	assert.equal(report.imported, 4);
 	assert.deepEqual(
@@ -38,7 +38,7 @@ test("maps LexAT columns and preserves repeated informants, demographics, and an
 	assert.equal(responses[0].lat, 47.2965);
 });
 
-test("rejects unusable rows and supports semicolon files with decimal commas", () => {
+await test("rejects unusable rows and supports semicolon files with decimal commas", () => {
 	const { entries, report } = build(
 		'Item;Benennungsvariante;Latitude;Longitude\nA;B;"47,2";"11,5"\nA;B;91;11\nA;;47;11\n;B;47;11',
 	);
@@ -49,7 +49,7 @@ test("rejects unusable rows and supports semicolon files with decimal commas", (
 	assert.equal(report.skippedVariant, 1);
 });
 
-test("does not merge different coordinates or anonymous respondents", () => {
+await test("does not merge different coordinates or anonymous respondents", () => {
 	const { entries } = build(
 		"Item,Benennungsvariante,Latitude,Longitude,Ort\nA,B,47,11,Same\nA,C,47,11,Same\nA,D,48,12,Same",
 	);
@@ -59,7 +59,7 @@ test("does not merge different coordinates or anonymous respondents", () => {
 	assert.notEqual(responses[0].id, responses[1].id);
 });
 
-test("keeps missing ages in the full map and filters ranges and individual ages", () => {
+await test("keeps missing ages in the full map and filters ranges and individual ages", () => {
 	assert.equal(matchesDatasetAge("", 0, 100), true);
 	assert.equal(matchesDatasetAge("", 20, 40), false);
 	assert.equal(matchesDatasetAge("20-24", 20, 40), true);
@@ -67,7 +67,7 @@ test("keeps missing ages in the full map and filters ranges and individual ages"
 	assert.equal(matchesDatasetAge("15-19", 20, 40), false);
 });
 
-test("accepts GeoJSON points and splits multiple variants into answers", () => {
+await test("accepts GeoJSON points and splits multiple variants into answers", () => {
 	const parsed = parseTabularText(
 		JSON.stringify({
 			type: "FeatureCollection",
@@ -84,7 +84,7 @@ test("accepts GeoJSON points and splits multiple variants into answers", () => {
 	assert.equal(datasetResponses(entries, "A")[0].informants[0].answers.length, 2);
 });
 
-test("custom map links select a phenomenon from their own dataset and preserve explicit selections", () => {
+await test("custom map links select a phenomenon from their own dataset and preserve explicit selections", () => {
 	const { entries } = build();
 	const questions = datasetQuestions(entries);
 	for (const query of [undefined, "", "999", ["2"]]) {

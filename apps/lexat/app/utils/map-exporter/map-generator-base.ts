@@ -265,7 +265,7 @@ export abstract class MapGeneratorBase {
 			}
 		};
 
-		processExport();
+		void processExport();
 	}
 
 	private stripHtml(htmlString: string) {
@@ -484,7 +484,7 @@ export abstract class MapGeneratorBase {
 				this.toSVG(canvas, fileName);
 				break;
 			default:
-				console.error(`Invalid file format: ${this.format}`);
+				console.error("Invalid file format:", this.format);
 				break;
 		}
 

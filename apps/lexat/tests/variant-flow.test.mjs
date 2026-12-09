@@ -40,13 +40,13 @@ const rightAnswers = getComparisonAnswers([
 const { variantsByInformant: left, countsByVariant } = summarizeComparisonAnswers(leftAnswers, []);
 const { variantsByInformant: right } = summarizeComparisonAnswers(rightAnswers, []);
 
-test("counts repeated attestations and answers from unmatched informants by register", () => {
+await test("counts repeated attestations and answers from unmatched informants by register", () => {
 	assert.deepEqual(Object.fromEntries(countsByVariant), { A: 4, B: 1, unmatched: 1 });
 	const dialect = summarizeComparisonAnswers(leftAnswers, ["Dialect"]);
 	assert.deepEqual(Object.fromEntries(dialect.countsByVariant), { A: 2, unmatched: 1 });
 });
 
-test("splits one unit per common informant across distinct pairs", () => {
+await test("splits one unit per common informant across distinct pairs", () => {
 	const { links, matchedInformants, onlyLeft, onlyRight } = countVariantFlow(left, right, [], []);
 	assert.equal(matchedInformants, 2);
 	assert.equal(onlyLeft, 1);
@@ -63,7 +63,7 @@ test("splits one unit per common informant across distinct pairs", () => {
 	);
 });
 
-test("reports the observed variant counts and association from the fractional weights", () => {
+await test("reports the observed variant counts and association from the fractional weights", () => {
 	const { links } = countVariantFlow(left, right, [], []);
 	const { rows, columns, cramersV } = variantFlowAssociation(links);
 	assert.equal(rows, 2);
@@ -78,7 +78,7 @@ test("reports the observed variant counts and association from the fractional we
 	});
 });
 
-test("applies register and variant filters before calculating the split", () => {
+await test("applies register and variant filters before calculating the split", () => {
 	const { variantsByInformant: dialect } = summarizeComparisonAnswers(leftAnswers, ["Dialect"]);
 	const { variantsByInformant: standard } = summarizeComparisonAnswers(rightAnswers, ["Standard"]);
 	assert.deepEqual(countVariantFlow(dialect, standard, ["A"], ["Y"]), {
@@ -104,7 +104,7 @@ test("applies register and variant filters before calculating the split", () => 
 	});
 });
 
-test("expands both comparison register groups to their member registers", () => {
+await test("expands both comparison register groups to their member registers", () => {
 	const options = getRegisterGroupOptions(() => "All registers");
 	assert.deepEqual(
 		options.map(({ label }) => label),
@@ -136,7 +136,7 @@ test("expands both comparison register groups to their member registers", () => 
 	);
 });
 
-test("uses separate columns when comparing the same variant on both sides", () => {
+await test("uses separate columns when comparing the same variant on both sides", () => {
 	assert.deepEqual(countVariantFlow(left, left, ["A"], ["A"]), {
 		links: [{ source: "A", target: "A", value: 2 }],
 		matchedInformants: 2,

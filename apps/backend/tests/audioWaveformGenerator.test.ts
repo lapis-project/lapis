@@ -29,14 +29,13 @@ async function* chunks(buffer: Buffer, chunkSize = buffer.length): AsyncGenerato
 	}
 }
 
-function dependenciesFor(
-	frames: Array<[number, number]>,
-	duration = 1,
-): WaveformGeneratorDependencies {
+function dependenciesFor(frames: Array<[number, number]>, duration = 1) {
 	return {
-		probeDuration: vi.fn().mockResolvedValue(duration),
+		probeDuration: vi
+			.fn<WaveformGeneratorDependencies["probeDuration"]>()
+			.mockResolvedValue(duration),
 		decodeStereoPcm: vi.fn(() => chunks(encodeStereoFrames(frames), 5)),
-	};
+	} satisfies WaveformGeneratorDependencies;
 }
 
 afterEach(async () => {

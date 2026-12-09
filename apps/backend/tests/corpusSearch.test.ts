@@ -186,7 +186,7 @@ describe("Corpus concordance transport", () => {
 		await searchRequest('[lc="kirche"]', "1", "concordance", "", "50");
 		const [url, init] = fetchMock.mock.calls[0]!;
 		expect(init).toBeUndefined();
-		const searchParams = new URL(String(url)).searchParams;
+		const searchParams = new URL(url instanceof Request ? url.url : url).searchParams;
 		expect(searchParams.get("q")).toBe('q[lc="kirche"]');
 		expect(searchParams.get("attrs")).toBe("word,phon,token_id");
 		expect(searchParams.get("attr_allpos")).toBe("kw");

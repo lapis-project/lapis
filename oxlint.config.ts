@@ -17,6 +17,7 @@ const config = defineConfig({
 		"apps/backend/files/**",
 		"apps/backend/persistent/**",
 		"apps/backend/private_data/**",
+		"apps/corpus/e2e/snapshots/**",
 		"apps/lexat/e2e/snapshots/**",
 		"db/**",
 	],

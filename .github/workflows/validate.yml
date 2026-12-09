@@ -28,6 +28,7 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       lexat_e2e: ${{ steps.filter.outputs.lexat_e2e }}
+      corpus_e2e: ${{ steps.filter.outputs.corpus_e2e }}
     steps:
       - name: Checkout repository
         if: github.event_name == 'pull_request'
@@ -46,32 +47,43 @@ jobs:
           if [ "$BACKEND_ONLY" = "true" ]; then
             echo "backend=true" >> "$GITHUB_OUTPUT"
             echo "lexat_e2e=false" >> "$GITHUB_OUTPUT"
+            echo "corpus_e2e=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           if [ "$EVENT_NAME" != "pull_request" ]; then
             echo "backend=true" >> "$GITHUB_OUTPUT"
             echo "lexat_e2e=true" >> "$GITHUB_OUTPUT"
+            echo "corpus_e2e=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          CHANGED_FILES=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          CHANGED_FILES=$(git diff --name-only "$BASE_SHA"..."$HEAD_SHA")
           if [ -z "$CHANGED_FILES" ]; then
             echo "backend=true" >> "$GITHUB_OUTPUT"
             echo "lexat_e2e=true" >> "$GITHUB_OUTPUT"
+            echo "corpus_e2e=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          if echo "$CHANGED_FILES" | grep -q '^apps/backend/'; then
+          SHARED_PATTERN='^(db/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.nvmrc$|docker-compose\.yml$|\.env\.localsetup$|\.github/workflows/validate\.yml$)'
+
+          if echo "$CHANGED_FILES" | grep -qE "^apps/backend/|$SHARED_PATTERN"; then
             echo "backend=true" >> "$GITHUB_OUTPUT"
           else
             echo "backend=false" >> "$GITHUB_OUTPUT"
           fi
 
-          if echo "$CHANGED_FILES" | grep -qv '^apps/backend/'; then
+          if echo "$CHANGED_FILES" | grep -qvE '^apps/(backend|corpus|shadcn)/'; then
             echo "lexat_e2e=true" >> "$GITHUB_OUTPUT"
           else
             echo "lexat_e2e=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if echo "$CHANGED_FILES" | grep -qE "^apps/(backend|corpus|shadcn)/|$SHARED_PATTERN"; then
+            echo "corpus_e2e=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "corpus_e2e=false" >> "$GITHUB_OUTPUT"
           fi
 
   quality:
@@ -278,23 +290,128 @@ jobs:
         if: always()
         run: docker compose --env-file .env.localsetup down
 
+  corpus-e2e:
+    name: Corpus Playwright
+    needs: [changes]
+    if: needs.changes.outputs.corpus_e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: testing
+    env:
+      # Frontend vars
+      NUXT_PUBLIC_APP_BASE_URL: ${{ vars.NUXT_PUBLIC_APP_BASE_URL }}
+      NUXT_PUBLIC_API_BASE_URL: ${{ vars.NUXT_PUBLIC_API_BASE_URL }}
+      NUXT_PUBLIC_REDMINE_ID: ${{ vars.NUXT_PUBLIC_REDMINE_ID }}
+
+      # Backend vars
+      ALLOWED_ORIGINS: ${{ vars.ALLOWED_ORIGINS }}
+      BACKEND_PORT: ${{ vars.BACKEND_PORT }}
+      NOSKE_CORPUS_NAME: ${{ vars.NOSKE_CORPUS_NAME || 'dioedbcorpus' }}
+      NOSKE_INTERNAL_URL: ${{ vars.NOSKE_INTERNAL_URL || 'http://localhost:8080/bonito/run.cgi/' }}
+      PGDATABASE: ${{ vars.PGDATABASE }}
+      PGHOST: ${{ vars.PGHOST }}
+      PGPORT: ${{ vars.PGPORT }}
+      PGUSER: ${{ vars.PGUSER }}
+
+      # Backend secrets
+      IMGPROXY_KEY: ${{ secrets.IMGPROXY_KEY }}
+      IMGPROXY_SALT: ${{ secrets.IMGPROXY_SALT }}
+      NOSKE_PASSWORD: ${{ secrets.NOSKE_PASSWORD }}
+      NOSKE_USERNAME: ${{ secrets.NOSKE_USERNAME }}
+      PGPASSWORD: ${{ secrets.PGPASSWORD }}
+      S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
+      S3_BUCKET_NAME: ${{ secrets.S3_BUCKET_NAME }}
+      S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+      S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter ./apps/corpus exec playwright install --with-deps chromium
+
+      - name: Prepare shared Nuxt layer
+        run: pnpm --filter ./apps/shadcn exec nuxt prepare
+
+      - name: Build Corpus
+        run: pnpm --filter ./apps/corpus build
+
+      - name: Start database
+        run: docker compose --env-file .env.localsetup up -d --wait --wait-timeout 180
+
+      - name: Seed database
+        run: |
+          docker compose --env-file .env.localsetup exec -T database sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ./db/lapis_dump.sql
+          docker compose --env-file .env.localsetup exec -T database sh -c "psql -v ON_ERROR_STOP=1 -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -c \"UPDATE lapis_dev.survey_conducted SET audio_link = 'interviews' WHERE instance_id = 3 AND comment = '0032_NECK_alt_m_INT';\""
+
+      - name: Prepare Corpus media fixtures
+        run: |
+          TRANSCRIPT_DIR="$RUNNER_TEMP/corpus-e2e/transcripts"
+          AUDIO_DIR="$RUNNER_TEMP/corpus-e2e/audio"
+          {
+            echo "TRANSCRIPT_DIR=$TRANSCRIPT_DIR"
+            echo "AUDIO_DIR=$AUDIO_DIR"
+          } >> "$GITHUB_ENV"
+          export TRANSCRIPT_DIR AUDIO_DIR
+          command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          mkdir -p "$TRANSCRIPT_DIR/json" "$AUDIO_DIR/interviews"
+          cp ./apps/backend/tests/fixtures/transcripts/json/1.json "$TRANSCRIPT_DIR/json/3.json"
+          ffmpeg -y -f lavfi -i sine=frequency=440:duration=3 -c:a libvorbis -q:a 1 "$AUDIO_DIR/interviews/0032_NECK_alt_m_INT.ogg"
+          pnpm --filter ./apps/backend exec tsx src/scripts/generateAudioWaveforms.ts
+
+      - name: Run E2E tests
+        run: pnpm --filter ./apps/corpus test:e2e
+
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report-corpus
+          path: apps/corpus/playwright-report/
+          retention-days: 30
+
+      - name: Stop services
+        if: always()
+        run: docker compose --env-file .env.localsetup down
+
   validate:
     name: Validate
     if: always()
-    needs: [changes, quality, apps, backend-tests, lexat-e2e]
+    needs: [changes, quality, apps, backend-tests, lexat-e2e, corpus-e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Require all checks to succeed
         env:
           BACKEND_ONLY: ${{ inputs.backend_only }}
+          RUN_BACKEND: ${{ needs.changes.outputs.backend }}
+          RUN_LEXAT_E2E: ${{ needs.changes.outputs.lexat_e2e }}
+          RUN_CORPUS_E2E: ${{ needs.changes.outputs.corpus_e2e }}
           RESULTS: ${{ toJSON(needs) }}
         run: |
-          echo "$RESULTS" | jq -e --arg backend_only "$BACKEND_ONLY" '
+          echo "$RESULTS" | jq -e \
+            --arg backend_only "$BACKEND_ONLY" \
+            --arg run_backend "$RUN_BACKEND" \
+            --arg run_lexat_e2e "$RUN_LEXAT_E2E" \
+            --arg run_corpus_e2e "$RUN_CORPUS_E2E" '
             .changes.result == "success" and
             .quality.result == "success" and
             (.apps.result == "success" or ($backend_only == "true" and .apps.result == "skipped")) and
-            (."backend-tests".result | IN("success", "skipped")) and
-            (."lexat-e2e".result | IN("success", "skipped")) and
-            (."backend-tests".result == "success" or ."lexat-e2e".result == "success")
+            (if $run_backend == "true" then ."backend-tests".result == "success" else ."backend-tests".result == "skipped" end) and
+            (if $run_lexat_e2e == "true" then ."lexat-e2e".result == "success" else ."lexat-e2e".result == "skipped" end) and
+            (if $run_corpus_e2e == "true" then ."corpus-e2e".result == "success" else ."corpus-e2e".result == "skipped" end) and
+            (."backend-tests".result == "success" or ."lexat-e2e".result == "success" or ."corpus-e2e".result == "success")
           '

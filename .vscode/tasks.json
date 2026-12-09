@@ -78,6 +78,14 @@
 			"isBackground": true
 		},
 		{
+			"label": "Update Workspace Dependencies",
+			"type": "shell",
+			"command": "bash -lc 'source ./scripts/task-env.sh && pnpm up -r -i -L --include-github-actions'",
+			"options": { "cwd": "${workspaceFolder}" },
+			"problemMatcher": [],
+			"presentation": { "reveal": "always", "focus": true, "panel": "dedicated" }
+		},
+		{
 			"label": "Clean workspace (node_modules + caches)",
 			"type": "shell",
 			"command": "bash -lc 'source ./scripts/task-env.sh && pnpm -w run clean:workspace'",

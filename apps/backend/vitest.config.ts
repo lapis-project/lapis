@@ -1,8 +1,9 @@
-import tsConfigPaths from "vite-tsconfig-paths";
 import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
-	plugins: [tsConfigPaths()],
+	resolve: {
+		tsconfigPaths: true,
+	},
 	test: {
 		include: ["**/tests/**/(*.)+(spec|test).+(ts|tsx|js)"],
 		exclude: [...configDefaults.exclude, "**/sandbox/**", "**/*.case.test.+(ts|tsx|js)"],
@@ -27,9 +28,6 @@ export default defineConfig({
 				"src/utils/http-status.ts",
 				"src/utils/backend-types.ts",
 			],
-		},
-		alias: {
-			"@/": "./src", // Dont use relative aliase, use this instead
 		},
 		pool: "forks",
 	},

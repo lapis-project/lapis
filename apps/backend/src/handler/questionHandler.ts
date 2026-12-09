@@ -352,7 +352,7 @@ const questions = new Hono<AppEnv>()
 			);
 		}
 
-		return c.json(phenomenonWithStimulusImage, 200);
+		return c.json(phenomenonWithStimulusImage ?? {}, 200);
 	});
 
 export default questions;

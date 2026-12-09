@@ -522,11 +522,11 @@ describe("Question handler", () => {
 			expect(generateSignedImageUrl).not.toHaveBeenCalled();
 		});
 
-		it("returns an empty body when the phenomenon is not found", async () => {
+		it("returns an empty object when the phenomenon is not found", async () => {
 			repo.getImpulsImageForPhen.mockResolvedValue(undefined);
 			const response = await questions.request("/phen/10");
 			expect(response.status).toBe(200);
-			expect(await response.text()).toBe("");
+			expect(await response.json()).toEqual({});
 			expect(repo.getImpulsImageForPhen).toHaveBeenCalledExactlyOnceWith(10);
 			expect(generateSignedImageUrl).not.toHaveBeenCalled();
 		});

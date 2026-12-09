@@ -8,7 +8,7 @@ import type { WaveformData } from "@/types/api";
 const parseTime = (raw?: string | number | null): number | null => {
 	if (raw == null) return null;
 	if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
-	const s = decodeURIComponent(String(raw).trim());
+	const s = decodeURIComponent(raw.trim());
 
 	// ISO 8601 duration
 	const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/i.exec(s);

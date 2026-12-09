@@ -239,7 +239,7 @@ describe("Question handler", () => {
 
 	describe("GET /table/:id", () => {
 		const tableResponses = [
-			{ informant: "7", response: "Enkel", annotation: "annotation", place: "Vienna" },
+			{ informant: 7, response: "Enkel", annotation: "annotation", place: "Vienna" },
 		];
 
 		it.each([
@@ -332,7 +332,7 @@ describe("Question handler", () => {
 			["var", "variety_name"],
 			["place", "place_name"],
 			["age", "age_group_name"],
-			["infid", "informant.comment"],
+			["infid", "informant.id"],
 			["unknown", ""],
 		])("maps sort key %s to %s and defaults to descending", async (key, field) => {
 			const response = await questions.request(`/table/11?orderBy=${key}&lowerAge=0&upperAge=100`);

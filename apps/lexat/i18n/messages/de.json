@@ -187,6 +187,7 @@
 		"all-variants": "Alle Varianten",
 		"swap": "Auswahlen tauschen",
 		"variant-flow": "Variantenfluss",
+		"source-flow-share": "{share} des Flusses von {variant}",
 		"attestation-counts": "Belegzahlen",
 		"no-attestations": "Keine Belege für diese Auswahl.",
 		"loading-phenomena": "Phänomene werden geladen …",

@@ -187,6 +187,7 @@
 		"all-variants": "All variants",
 		"swap": "Swap selections",
 		"variant-flow": "Variant flow",
+		"source-flow-share": "{share} of the flow from {variant}",
 		"attestation-counts": "Attestation counts",
 		"no-attestations": "No attestations match the selection.",
 		"loading-phenomena": "Loading phenomena…",

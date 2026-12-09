@@ -14,6 +14,7 @@ const props = defineProps<{
 	matchedInformants: number;
 }>();
 
+const t = useTranslations();
 const { locale } = useI18n();
 const { colors } = useMapColors();
 const colorMode = useColorMode();
@@ -30,7 +31,12 @@ function variantLabel(name: string) {
 }
 
 const chartData = computed(() => {
-	const sources = [...new Set(props.links.map(({ source }) => source))];
+	const sourceTotals = new Map<string, number>();
+	const links = props.links.map(({ source, target, value }) => {
+		sourceTotals.set(source, (sourceTotals.get(source) ?? 0) + value);
+		return { source: `left:${source}`, target: `right:${target}`, value };
+	});
+	const sources = [...sourceTotals.keys()];
 	const targets = [...new Set(props.links.map(({ target }) => target))];
 	const variants = [...new Set([...sources, ...targets])].toSorted();
 	const colorByVariant = new Map(
@@ -50,12 +56,7 @@ const chartData = computed(() => {
 			label: { position: "right" as const },
 		})),
 	];
-	const links = props.links.map(({ source, target, value }) => ({
-		source: `left:${source}`,
-		target: `right:${target}`,
-		value,
-	}));
-	return { nodes, links };
+	return { nodes, links, sourceTotals };
 });
 
 const option = computed<ComposeOption<SankeySeriesOption | TooltipComponentOption>>(() => ({
@@ -66,13 +67,18 @@ const option = computed<ComposeOption<SankeySeriesOption | TooltipComponentOptio
 		confine: true,
 		formatter: (params) => {
 			if (Array.isArray(params) || typeof params.value !== "number") return "";
-			const edge = params.data as { source?: string; target?: string };
-			const label =
-				edge.source && edge.target
-					? `${variantLabel(edge.source)} → ${variantLabel(edge.target)}`
-					: variantLabel(params.name);
+			const { source, target } = params.data as { source?: string; target?: string };
+			if (source && target) {
+				const variant = variantLabel(source);
+				const sourceTotal = chartData.value.sourceTotals.get(variant);
+				if (!sourceTotal) return "";
+				const label = `${variant} → ${variantLabel(target)}`;
+				const share = percentages.value.format(params.value / sourceTotal);
+				const detail = t("ComparePage.source-flow-share", { share, variant });
+				return `${format.encodeHTML(label)}<br>${format.encodeHTML(detail)}`;
+			}
 			const share = percentages.value.format(params.value / props.matchedInformants);
-			return `${format.encodeHTML(label)}<br>${share}`;
+			return `${format.encodeHTML(variantLabel(params.name))}<br>${share}`;
 		},
 	},
 	series: [

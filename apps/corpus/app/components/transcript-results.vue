@@ -94,7 +94,7 @@ async function toggleTranscriptHits(id: number, params: SearchParams) {
 			<Collapsible v-slot="{ open }">
 				<div class="flex items-center justify-between gap-3 px-3 py-2">
 					<NuxtLinkLocale
-						class="text-black underline decoration-dotted transition hover:no-underline focus-visible:no-underline hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-offset-2"
+						class="text-black underline decoration-dotted transition hover:no-underline focus-visible:no-underline hover:bg-accent hover:text-livi-brand focus-visible:ring-2 focus-visible:ring-offset-2"
 						:href="{
 							path: transcript.instance_id ? `/transcripts/${transcript.instance_id}` : '',
 							query: transcriptRouteQuery,
@@ -105,7 +105,7 @@ async function toggleTranscriptHits(id: number, params: SearchParams) {
 
 					<div class="flex flex-row items-center gap-2">
 						<div v-if="props.hasKwicSearch">
-							<span class="text-xs text-accent-foreground font-normal mr-2">
+							<span class="text-xs text-livi-brand font-normal mr-2">
 								{{ props.transcriptHitCounts?.[String(transcript.instance_id)]?.hitCount }}
 								Treffer
 							</span>
@@ -180,7 +180,7 @@ async function toggleTranscriptHits(id: number, params: SearchParams) {
 									</span>
 
 									<div
-										class="min-w-0 max-w-full rounded hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 disabled:pointer-events-none focus-visible:ring-offset-2 disabled:opacity-50"
+										class="min-w-0 max-w-full rounded hover:text-livi-brand focus-visible:outline-hidden focus-visible:ring-2 disabled:pointer-events-none focus-visible:ring-offset-2 disabled:opacity-50"
 									>
 										<div
 											class="flex min-w-0 max-w-full items-center gap-2 overflow-hidden whitespace-nowrap px-3 py-2 text-sm transition-transform duration-200 ease-in-out hover:scale-101 hover:border-foreground/80"
@@ -200,7 +200,7 @@ async function toggleTranscriptHits(id: number, params: SearchParams) {
 											</div>
 
 											<div
-												class="shrink-0 max-w-[12rem] overflow-hidden rounded-sm bg-accent-foreground/20 px-2.5 py-2 text-center font-semibold text-accent-foreground"
+												class="shrink-0 max-w-[12rem] overflow-hidden rounded-sm bg-livi-brand/20 px-2.5 py-2 text-center font-semibold text-livi-brand"
 											>
 												<span
 													class="block min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap"

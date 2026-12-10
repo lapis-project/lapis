@@ -5,6 +5,11 @@
 		},
 		"navigation-main": "Main"
 	},
+	"AppFooter": {
+		"links": {
+			"imprint": "Imprint"
+		}
+	},
 	"Clipboard": {
 		"copy": "Copy",
 		"copied": "Copied",

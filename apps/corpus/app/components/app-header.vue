@@ -24,8 +24,8 @@ const mobileLinks = computed(() => {
 </script>
 
 <template>
-	<header class="container border-b">
-		<div class="flex h-16 items-center justify-between gap-4 py-4">
+	<header class="fixed absolute top-0 left-0 right-0 z-50 backdrop-blur-md">
+		<div class="container flex h-16 items-center justify-between gap-4 my-4 text-white">
 			<Drawer v-model:open="drawerOpen">
 				<DrawerTrigger class="lg:hidden">
 					<ClientOnly>
@@ -62,7 +62,7 @@ const mobileLinks = computed(() => {
 				</DrawerContent>
 			</Drawer>
 
-			<LapisBrandWrapper class="hidden lg:block">
+			<LapisBrandWrapper class="hidden lg:block text-white">
 				<NuxtLinkLocale class="hidden lg:block" to="/">
 					<LazySvgoLivi class="h-8" />
 				</NuxtLinkLocale>

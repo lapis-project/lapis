@@ -11,7 +11,7 @@ const { activeFilterTagEntries, activeFilterCount, removeFilterTag, clearAllFilt
 			<div
 				v-for="tag in activeFilterTagEntries"
 				:key="`${tag.key}-${tag.value}`"
-				class="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-foreground px-2.5 py-1 text-xs font-medium text-white"
+				class="inline-flex shrink-0 items-center gap-1 rounded-full bg-livi-brand px-2.5 py-1 text-xs font-medium text-white"
 			>
 				<span>{{ tag.label }}</span>
 				<button

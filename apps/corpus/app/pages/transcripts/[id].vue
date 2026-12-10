@@ -343,7 +343,7 @@ watch(
 										<Spinner />
 									</div>
 									<div v-else class="mt-1 flex items-baseline justify-between gap-2">
-										<span class="text-lg font-semibold text-accent-foreground">{{ hits }}</span>
+										<span class="text-lg font-semibold text-livi-brand">{{ hits }}</span>
 
 										<div v-if="currentHighlightIndex !== 0" class="flex items-center gap-1">
 											<Button

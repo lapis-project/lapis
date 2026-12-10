@@ -1,3 +1,52 @@
+<script setup lang="ts">
+definePageMeta({
+	layout: "tool",
+});
+
+const { $initLenis, $destroyLenis } = useNuxtApp();
+
+let lenis: ReturnType<typeof $initLenis> | null = null;
+
+onMounted(() => {
+	lenis = $initLenis();
+});
+
+onUnmounted(() => {
+	$destroyLenis();
+	lenis = null;
+});
+</script>
+
 <template>
-	<div class="container pt-16 py-8">welcome!</div>
+	<div class="relative">
+		<ClientOnly>
+			<Model3DScroll class="absolute inset-0 z-0" />
+		</ClientOnly>
+
+		<section class="min-h-screen flex items-center justify-center bg-livi-blue text-white">
+			<div class="z-20 container">
+				<h1 class="text-xl uppercase text-livi-brand py-4">
+					Linguistisches Interface für Verbale Inhalte
+				</h1>
+				<h2 class="text-7xl font-medium py-4 w-3/4">
+					Transkripte lesen, Gespräche anhören und durchsuchen
+				</h2>
+				<div class="text-xl py-4 w-1/2 text-livi-neutral-300 tracking-wide font-light">
+					Entdecken Sie authentische Gesprächsdaten für linguistische Forschung, Lehre und
+					datenbasierte Analysen.
+				</div>
+			</div>
+		</section>
+
+		<section class="min-h-screen flex items-center justify-center bg-livi-slate text-white">
+			<div class="z-20 container"><h1 class="text-6xl">Statistiken</h1></div>
+		</section>
+
+		<section class="z-20 min-h-screen flex items-center justify-center bg-livi-blue text-white">
+			<div class="z-20 container"><h1 class="text-6xl">Alle Gesprächskorpora</h1></div>
+		</section>
+		<div
+			class="fixed inset-0 z-20 pointer-events-none bg-gradient-to-t from-livi-brand/40 via-livi-brand/10 to-transparent"
+		></div>
+	</div>
 </template>

@@ -127,7 +127,7 @@ function seekToEvent(start: string) {
 				:class="
 					isActiveEvent(e.start, e.end)
 						? speaker === speakers[0]
-							? 'bg-[color-mix(in_srgb,var(--accent-foreground)_50%,white)] border-accent-foreground shadow-md'
+							? 'bg-[color-mix(in_srgb,var(--livi-brand)_50%,white)] border-livi-brand shadow-md'
 							: 'bg-[color-mix(in_srgb,var(--secondary-foreground)_50%,white)] border-secondary-foreground shadow-md'
 						: 'bg-white border-foreground/20 hover:border-foreground/80'
 				"
@@ -160,9 +160,9 @@ function seekToEvent(start: string) {
 									:data-highlighted-token="token.isKwic ? 'true' : 'false'"
 									:data-current-highlighted-token="false"
 									:class="[
-										token.hasTags ? 'text-accent-foreground font-semibold' : '',
+										token.hasTags ? 'text-livi-brand font-semibold' : '',
 										token.isKwic
-											? 'shrink-0 overflow-hidden rounded-md bg-accent-foreground/20 text-center px-1 font-semibold text-accent-foreground'
+											? 'shrink-0 overflow-hidden rounded-md bg-livi-brand/20 text-center px-1 font-semibold text-livi-brand'
 											: '',
 									]"
 								>
@@ -189,8 +189,8 @@ function seekToEvent(start: string) {
 									class="h-1 w-full rounded"
 									:class="
 										isActiveEvent(e.start, e.end)
-											? 'bg-indigo-500 rounded hover:border-accent-foreground'
-											: 'bg-gray-300 group-hover:bg-accent-foreground'
+											? 'bg-indigo-500 rounded hover:border-livi-brand'
+											: 'bg-gray-300 group-hover:bg-livi-brand'
 									"
 								></div>
 							</div>

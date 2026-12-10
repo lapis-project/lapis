@@ -49,7 +49,7 @@ const currentSpeaker = ref<Speaker | null | undefined>(null);
 									<span class="inline-flex gap-1 items-center">
 										<span>Transcript0{{ id }}</span>
 										<NuxtLinkLocale
-											class="text-black inline-flex rounded p-2 hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 disabled:pointer-events-none focus-visible:ring-offset-2 disabled:opacity-50"
+											class="text-black inline-flex rounded p-2 hover:bg-accent hover:text-livi-brand focus-visible:outline-hidden focus-visible:ring-2 disabled:pointer-events-none focus-visible:ring-offset-2 disabled:opacity-50"
 											:href="{
 												path: props.currentId ? `/transcripts/${props.currentId}` : '',
 											}"

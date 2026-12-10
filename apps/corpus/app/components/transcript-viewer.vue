@@ -443,7 +443,7 @@ watch(
 						<Button
 							variant="default"
 							size="icon"
-							class="shadow-lg bg-accent-foreground hover:!bg-highlight"
+							class="shadow-lg bg-livi-brand hover:!bg-highlight"
 							@click="scrollToTop"
 						>
 							<ArrowUpIcon class="size-4" />
@@ -461,7 +461,7 @@ watch(
 						<Button
 							variant="default"
 							size="icon"
-							class="shadow-lg mt-auto bg-accent-foreground hover:!bg-highlight"
+							class="shadow-lg mt-auto bg-livi-brand hover:!bg-highlight"
 							@click="scrollToBottom"
 						>
 							<ArrowDownIcon class="size-4" />

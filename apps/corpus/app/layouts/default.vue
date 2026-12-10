@@ -6,5 +6,6 @@
 		<ErrorBoundary>
 			<slot />
 		</ErrorBoundary>
+		<AppFooter />
 	</div>
 </template>

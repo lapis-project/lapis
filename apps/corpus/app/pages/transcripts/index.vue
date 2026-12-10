@@ -231,7 +231,7 @@ watch(
 								</p>
 								<p v-if="hasKwicSearch && !isPending">
 									KWIC Treffer
-									<span class="text-sm text-accent-foreground"
+									<span class="text-sm text-livi-brand"
 										>({{ searchResponse?.totalHits ?? 0 }})
 									</span>
 								</p>

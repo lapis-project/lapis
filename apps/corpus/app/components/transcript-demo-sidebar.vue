@@ -65,7 +65,7 @@ watch(
 					<TabsTrigger value="xml"> XML </TabsTrigger>
 				</TabsList>
 				<NuxtLinkLocale
-					class="inline-flex rounded p-3 hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 disabled:pointer-events-none focus-visible:ring-offset-2 disabled:opacity-50"
+					class="inline-flex rounded p-3 hover:bg-accent hover:text-livi-brand focus-visible:outline-hidden focus-visible:ring-2 disabled:pointer-events-none focus-visible:ring-offset-2 disabled:opacity-50"
 					:href="{
 						path: currentId ? `/transcripts/${currentId}` : '',
 					}"

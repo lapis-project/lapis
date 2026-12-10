@@ -174,7 +174,7 @@ function handleRemove(node: TagNode) {
 					<div class="flex items-center">
 						<PlusCircleIcon
 							v-if="activeParentLayerOption"
-							class="text-accent-foreground mr-2"
+							class="text-livi-brand mr-2"
 							:size="18"
 						/>
 					</div>

@@ -1,0 +1,13 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/ui/**
+!apps/wboe/**
+
+**/node_modules
+**/.nuxt
+**/.output
+**/.data
+**/.env
+**/.env.*

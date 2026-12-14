@@ -1,244 +1,312 @@
 import { sql } from "kysely";
-import { jsonArrayFrom } from "kysely/helpers/postgres";
-
-import { jsonbBuildObject } from "@/lib/dbHelper.ts";
 
 import { db } from "./connect.ts";
 
-export async function getAllInfByGender() {
-	return await db
-		.selectFrom("informant")
-		.select(({ eb }) => ["gender", eb.fn.count("gender").as("gendercount")])
-		.groupBy("gender")
-		.execute();
+export interface StatProjectInfo {
+	id: number;
+	project_name: string | null;
+	main_project_id: number | null;
 }
 
-export async function getAllLocations() {
-	return await db
-		.selectFrom("place")
-		.select(({ eb }) => [eb.fn.countAll().as("total")])
-		.execute();
+export type AgeBucketRecord = Record<`bucket_${number}_${number}`, number>;
+
+export interface AgeBucketResult {
+	buckets: AgeBucketRecord;
+	unknown: number;
 }
 
-export async function getAllPhenCount() {
-	return await db
-		.selectFrom("phenomenon")
-		.select(({ eb }) => [eb.fn.countAll().as("total")])
-		.execute();
+export interface StatCountEntry {
+	total: number;
 }
 
-export async function getAgeBuckets(project_id: number, bucket_border: Array<number>) {
-	const ageGroupQuery = db
-		.selectFrom("informant")
-		.innerJoin("age_group", "informant.age_group_id", "age_group.id")
-		.innerJoin(
-			"informant_survey_conducted",
-			"informant_survey_conducted.informant_id",
-			"informant.id",
+export interface StatGenderEntry {
+	gender: string;
+	total: number;
+}
+
+export interface StatSurveyConductedEntry {
+	round: number;
+	total: number;
+}
+
+export interface StatData {
+	gender: Array<StatGenderEntry>;
+	response: Array<StatCountEntry>;
+	place: Array<StatCountEntry>;
+	phen: Array<StatCountEntry>;
+	inf: Array<StatCountEntry>;
+	survey: Array<StatCountEntry>;
+	survey_conducted: Array<StatSurveyConductedEntry>;
+}
+
+export async function getProjectById(projectId: number): Promise<StatProjectInfo | undefined> {
+	return await db
+		.selectFrom("project")
+		.select(["id", "project_name", "main_project_id"])
+		.where("id", "=", projectId)
+		.executeTakeFirst();
+}
+
+export async function getAgeBuckets(
+	projectId: number,
+	bucketBorders: ReadonlyArray<number>,
+): Promise<AgeBucketResult> {
+	const bucketDefs: Array<{ key: `bucket_${number}_${number}`; lower: number; upper: number }> = [];
+	let lowerAgeLimit = 0;
+	for (const upperAgeLimit of bucketBorders) {
+		bucketDefs.push({
+			key: `bucket_${lowerAgeLimit}_${upperAgeLimit}`,
+			lower: lowerAgeLimit,
+			upper: upperAgeLimit,
+		});
+		lowerAgeLimit = upperAgeLimit;
+	}
+
+	const row = (await db
+		.with("project_surveys", (qb) =>
+			qb
+				.selectFrom("project")
+				.innerJoin("project_survey", "project_survey.project_id", "project.id")
+				.where((eb) =>
+					eb.or([eb("project.id", "=", projectId), eb("project.main_project_id", "=", projectId)]),
+				)
+				.select("project_survey.survey_id")
+				.distinct(),
 		)
-		.innerJoin(
-			"survey_conducted",
-			"survey_conducted.id",
-			"informant_survey_conducted.survey_conducted_id",
+		.with("project_informants", (qb) =>
+			qb
+				.selectFrom("project_surveys")
+				.innerJoin("survey_conducted", "survey_conducted.survey_id", "project_surveys.survey_id")
+				.innerJoin(
+					"informant_survey_conducted",
+					"informant_survey_conducted.survey_conducted_id",
+					"survey_conducted.id",
+				)
+				.innerJoin("informant", "informant.id", "informant_survey_conducted.informant_id")
+				.select(["informant.id", "informant.age_group_id"])
+				.distinct(),
 		)
-		.innerJoin("survey", "survey_conducted.survey_id", "survey.id")
-		.innerJoin("project_survey", "survey.id", "project_survey.survey_id")
-		.where("project_survey.project_id", "=", project_id)
-		.select(({ eb }) => {
-			const bucket_cases = [];
-			let lower_age_limit = 0;
-			for (const curr of bucket_border) {
-				bucket_cases.push(
-					eb.fn
-						.sum(
+		.selectFrom("project_informants")
+		.leftJoin("age_group", "age_group.id", "project_informants.age_group_id")
+		.select(({ eb }) => [
+			...bucketDefs.map(({ key, lower, upper }) =>
+				eb.fn
+					.coalesce(
+						eb.fn.sum<string>(
 							eb
 								.case()
 								.when(
 									eb.and([
-										eb("age_group.lower_limit", ">=", lower_age_limit),
-										eb("age_group.upper_limit", "<", curr),
+										eb("age_group.lower_limit", ">=", lower),
+										eb("age_group.upper_limit", "<", upper),
 									]),
 								)
 								.then(1)
 								.else(0)
 								.end(),
-						)
-						.as(`bucket_${String(lower_age_limit)}_${String(curr)}`),
-				);
-				lower_age_limit = curr;
-			}
-
-			return bucket_cases;
-		});
-
-	return await ageGroupQuery.execute();
-}
-
-export async function getAllStatData(project_id: number) {
-	const dbQuery = db
-		.with("gender_count", (query) =>
-			query
-				.selectFrom("informant")
-				.innerJoin(
-					"informant_survey_conducted",
-					"informant_survey_conducted.informant_id",
-					"informant.id",
-				)
-				.innerJoin(
-					"survey_conducted",
-					"survey_conducted.id",
-					"informant_survey_conducted.survey_conducted_id",
-				)
-				.innerJoin("survey", "survey_conducted.survey_id", "survey.id")
-				.innerJoin("project_survey", "survey.id", "project_survey.survey_id")
-				.where("project_survey.project_id", "=", project_id)
-				.select(({ eb }) => [
-					eb.ref("informant.gender").as("type"),
-					eb.fn.count("informant.gender").as("total"),
-					eb.val("query").as("inftype"),
-				])
-				.groupBy("informant.gender"),
-		)
-		.with("place_count", (query) =>
-			query
-				.selectFrom("place")
-				.innerJoin("place_survey_conducted", "place_survey_conducted.place_id", "place.id")
-				.innerJoin(
-					"survey_conducted",
-					"survey_conducted.id",
-					"place_survey_conducted.survey_conducted_id",
-				)
-				.innerJoin("survey", "survey_conducted.survey_id", "survey.id")
-				.innerJoin("project_survey", "survey.id", "project_survey.survey_id")
-				.where("project_survey.project_id", "=", project_id)
-				.select(({ eb }) => [
-					eb.val("query").as("type"),
-					eb.fn.count("place_survey_conducted.place_id").distinct().as("total"),
-				]),
-		)
-		.with("phen_count", (query) =>
-			query
-				.selectFrom("phenomenon")
-				.select(({ eb }) => [eb.val("query").as("type"), eb.fn.countAll().as("total")]),
-		)
-		.with("inf_count", (query) =>
-			query
-				.selectFrom("informant")
-				.innerJoin(
-					"informant_survey_conducted",
-					"informant_survey_conducted.informant_id",
-					"informant.id",
-				)
-				.innerJoin(
-					"survey_conducted",
-					"survey_conducted.id",
-					"informant_survey_conducted.survey_conducted_id",
-				)
-				.innerJoin("survey", "survey_conducted.survey_id", "survey.id")
-				.innerJoin("project_survey", "survey.id", "project_survey.survey_id")
-				.where("project_survey.project_id", "=", project_id)
-				.select(({ eb }) => [eb.val("query").as("type"), eb.fn.countAll().as("total")]),
-		)
-		.with("survey_count", (query) =>
-			query
-				.selectFrom("survey")
-				.innerJoin("project_survey", "survey.id", "project_survey.survey_id")
-				.where("project_survey.project_id", "=", project_id)
-				.select(({ eb }) => [eb.val("query").as("type"), eb.fn.countAll().as("total")]),
-		)
-		.with("survey_conducted_query", (query) =>
-			query
-				.selectFrom("informant_survey_conducted")
-				.innerJoin(
-					"survey_conducted",
-					"survey_conducted.id",
-					"informant_survey_conducted.survey_conducted_id",
-				)
-				.innerJoin("survey", "survey_conducted.survey_id", "survey.id")
-				.innerJoin("project_survey", "survey.id", "project_survey.survey_id")
-				.where("project_survey.project_id", "=", project_id)
-				.select(({ eb }) => [
-					eb.val("query").as("type"),
-					eb.ref("survey_conducted.id").as("survey"),
-					eb.fn.countAll().as("total"),
-				])
-				.groupBy("survey_conducted.id"),
-		);
-
-	const unionQuery = dbQuery
-		.selectFrom("gender_count")
-		// kysely is weird and will not allow me to use unionAll => Bit hacky solution but it works
-		// Maybe can be changed if kysely is updated
-		.innerJoin("place_count", "place_count.type", "gender_count.inftype")
-		.innerJoin("phen_count", "phen_count.type", "gender_count.inftype")
-		.innerJoin("inf_count", "inf_count.type", "gender_count.inftype")
-		.innerJoin("survey_count", "survey_count.type", "gender_count.inftype")
-		.innerJoin("survey_conducted_query", "survey_conducted_query.type", "gender_count.inftype")
-		.select(({ eb }) => [
-			eb.fn
-				.jsonAgg(
-					jsonbBuildObject({
-						gender: eb.ref("gender_count.type"),
-						total: eb.ref("gender_count.total"),
-					}),
-				)
-				.filterWhere("gender_count.type", "is not", null)
-				.as("gender"),
-			// Keep the global count out of the joins so it runs once as an independent subquery.
-			eb
-				.case()
-				.when(eb.fn.countAll(), ">", 0)
-				.then(
-					jsonArrayFrom(eb.selectFrom("response").select(({ fn }) => fn.countAll().as("total"))),
-				)
-				.else(sql<never[]>`'[]'::json`)
-				.end()
-				.as("response"),
+						),
+						sql.lit(0),
+					)
+					.as(key),
+			),
 			eb.fn
 				.coalesce(
-					eb.fn
-						.jsonAgg(
-							jsonbBuildObject({
-								total: eb.ref("place_count.total"),
-							}),
-						)
-						.filterWhere("place_count.type", "is not", null),
-					sql`'[]'`,
+					eb.fn.sum<string>(
+						eb.case().when("project_informants.age_group_id", "is", null).then(1).else(0).end(),
+					),
+					sql.lit(0),
 				)
-				.as("place"),
-			eb.fn
-				.jsonAgg(
-					jsonbBuildObject({
-						total: eb.ref("phen_count.total"),
-					}),
-				)
-				.filterWhere("phen_count.type", "is not", null)
-				.as("phen"),
-			eb.fn
-				.jsonAgg(
-					jsonbBuildObject({
-						total: eb.ref("inf_count.total"),
-					}),
-				)
-				.filterWhere("inf_count.type", "is not", null)
-				.as("inf"),
-			eb.fn
-				.jsonAgg(
-					jsonbBuildObject({
-						total: eb.ref("survey_count.total"),
-					}),
-				)
-				.filterWhere("survey_count.type", "is not", null)
-				.as("survey"),
-			eb.fn
-				.jsonAgg(
-					jsonbBuildObject({
-						total: eb.ref("survey_conducted_query.total"),
-						round: eb.ref("survey_conducted_query.survey"),
-					}),
-				)
-				.filterWhere("survey_conducted_query.type", "is not", null)
-				.as("survey_conducted"),
-		]);
-	return await unionQuery.execute();
+				.as("unknown"),
+		])
+		.executeTakeFirst()) as Record<string, string | number | null | undefined> | undefined;
+
+	const buckets: AgeBucketRecord = {};
+	for (const { key } of bucketDefs) {
+		buckets[key] = Number(row?.[key] ?? 0);
+	}
+
+	return {
+		buckets,
+		unknown: Number(row?.unknown ?? 0),
+	};
+}
+
+export async function getAllStatData(projectId: number): Promise<StatData> {
+	const [countsRow, genderRows, surveyConductedRows] = await Promise.all([
+		db
+			.with("project_ids", (qb) =>
+				qb
+					.selectFrom("project")
+					.select("project.id")
+					.where((eb) =>
+						eb.or([
+							eb("project.id", "=", projectId),
+							eb("project.main_project_id", "=", projectId),
+						]),
+					),
+			)
+			.with("project_surveys", (qb) =>
+				qb
+					.selectFrom("project_ids")
+					.innerJoin("project_survey", "project_survey.project_id", "project_ids.id")
+					.select("project_survey.survey_id")
+					.distinct(),
+			)
+			.with("project_tasks", (qb) =>
+				qb
+					.selectFrom("project_surveys")
+					.innerJoin(
+						"survey_contains_task",
+						"survey_contains_task.survey_id",
+						"project_surveys.survey_id",
+					)
+					.select("survey_contains_task.task_id")
+					.distinct(),
+			)
+			.selectNoFrom(({ eb }) => [
+				eb
+					.selectFrom("project_surveys")
+					.innerJoin("survey_conducted", "survey_conducted.survey_id", "project_surveys.survey_id")
+					.innerJoin(
+						"place_survey_conducted",
+						"place_survey_conducted.survey_conducted_id",
+						"survey_conducted.id",
+					)
+					.select(({ fn }) =>
+						fn.count<string>("place_survey_conducted.place_id").distinct().as("total"),
+					)
+					.as("place"),
+				eb
+					.selectFrom("project_surveys")
+					.innerJoin("survey_conducted", "survey_conducted.survey_id", "project_surveys.survey_id")
+					.innerJoin(
+						"informant_survey_conducted",
+						"informant_survey_conducted.survey_conducted_id",
+						"survey_conducted.id",
+					)
+					.select(({ fn }) =>
+						fn.count<string>("informant_survey_conducted.informant_id").distinct().as("total"),
+					)
+					.as("inf"),
+				eb
+					.selectFrom("project_surveys")
+					.select(({ fn }) => fn.countAll<string>().as("total"))
+					.as("survey"),
+				eb
+					.selectFrom("phenomenon")
+					.where((wb) =>
+						wb.or([
+							wb.exists(
+								wb
+									.selectFrom("phenomenon_tagset")
+									.innerJoin(
+										"project_tagset",
+										"project_tagset.tagset_id",
+										"phenomenon_tagset.tagset_id",
+									)
+									.innerJoin("project_ids", "project_ids.id", "project_tagset.project_id")
+									.whereRef("phenomenon_tagset.phenomenon_id", "=", "phenomenon.id")
+									.select(sql.lit(1).as("one")),
+							),
+							wb.exists(
+								wb
+									.selectFrom("phenomenon_task")
+									.innerJoin("project_tasks", "project_tasks.task_id", "phenomenon_task.task_id")
+									.whereRef("phenomenon_task.phenomenon_id", "=", "phenomenon.id")
+									.select(sql.lit(1).as("one")),
+							),
+						]),
+					)
+					.select(({ fn }) => fn.countAll<string>().as("total"))
+					.as("phen"),
+				eb
+					.selectFrom("response")
+					.innerJoin("project_tasks", "project_tasks.task_id", "response.task_id")
+					.select(({ fn }) => fn.countAll<string>().as("total"))
+					.as("response"),
+			])
+			.executeTakeFirst(),
+		db
+			.with("project_surveys", (qb) =>
+				qb
+					.selectFrom("project")
+					.innerJoin("project_survey", "project_survey.project_id", "project.id")
+					.where((eb) =>
+						eb.or([
+							eb("project.id", "=", projectId),
+							eb("project.main_project_id", "=", projectId),
+						]),
+					)
+					.select("project_survey.survey_id")
+					.distinct(),
+			)
+			.with("project_informants", (qb) =>
+				qb
+					.selectFrom("project_surveys")
+					.innerJoin("survey_conducted", "survey_conducted.survey_id", "project_surveys.survey_id")
+					.innerJoin(
+						"informant_survey_conducted",
+						"informant_survey_conducted.survey_conducted_id",
+						"survey_conducted.id",
+					)
+					.innerJoin("informant", "informant.id", "informant_survey_conducted.informant_id")
+					.select(["informant.id", "informant.gender"])
+					.distinct(),
+			)
+			.selectFrom("project_informants")
+			.where("project_informants.gender", "is not", null)
+			.select(({ eb }) => [
+				eb.ref("project_informants.gender").as("gender"),
+				eb.fn.countAll<string>().as("total"),
+			])
+			.groupBy("project_informants.gender")
+			.orderBy("project_informants.gender")
+			.execute(),
+		db
+			.with("project_surveys", (qb) =>
+				qb
+					.selectFrom("project")
+					.innerJoin("project_survey", "project_survey.project_id", "project.id")
+					.where((eb) =>
+						eb.or([
+							eb("project.id", "=", projectId),
+							eb("project.main_project_id", "=", projectId),
+						]),
+					)
+					.select("project_survey.survey_id")
+					.distinct(),
+			)
+			.selectFrom("project_surveys")
+			.innerJoin("survey_conducted", "survey_conducted.survey_id", "project_surveys.survey_id")
+			.leftJoin(
+				"informant_survey_conducted",
+				"informant_survey_conducted.survey_conducted_id",
+				"survey_conducted.id",
+			)
+			.select(({ eb }) => [
+				eb.ref("survey_conducted.id").as("round"),
+				eb.fn.count<string>("informant_survey_conducted.informant_id").distinct().as("total"),
+			])
+			.groupBy("survey_conducted.id")
+			.orderBy("survey_conducted.id")
+			.execute(),
+	]);
+
+	return {
+		gender: genderRows
+			.filter((row): row is { gender: string; total: string } => row.gender !== null)
+			.map((row) => ({
+				gender: row.gender,
+				total: Number(row.total),
+			})),
+		response: [{ total: Number(countsRow?.response ?? 0) }],
+		place: [{ total: Number(countsRow?.place ?? 0) }],
+		phen: [{ total: Number(countsRow?.phen ?? 0) }],
+		inf: [{ total: Number(countsRow?.inf ?? 0) }],
+		survey: [{ total: Number(countsRow?.survey ?? 0) }],
+		survey_conducted: surveyConductedRows.map((row) => ({
+			round: row.round,
+			total: Number(row.total),
+		})),
+	};
 }

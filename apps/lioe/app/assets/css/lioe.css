@@ -3,7 +3,10 @@
 
 @theme {
 	--font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-	--ui-header-height: 63px;
+}
+
+:root {
+	--ui-header-height: 80px;
 }
 
 @layer base {

@@ -25,7 +25,7 @@ const mobileLinks = computed(() => {
 
 <template>
 	<header class="fixed absolute top-0 left-0 right-0 z-50 backdrop-blur-md">
-		<div class="container flex h-16 items-center justify-between gap-4 my-4 text-white">
+		<div class="container flex h-16 items-center justify-between gap-4 my-4 text-primary">
 			<Drawer v-model:open="drawerOpen">
 				<DrawerTrigger class="lg:hidden">
 					<ClientOnly>

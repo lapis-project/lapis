@@ -59,7 +59,7 @@
 		--card-foreground: oklch(14.5% 0 0deg);
 		--border: oklch(92.2% 0 0deg);
 		--input: oklch(92.2% 0 0deg);
-		--primary: oklch(20.5% 0 0deg);
+		--primary: oklch(14% 0.036 258.53deg);
 		--primary-foreground: oklch(98.5% 0 0deg);
 		--secondary: oklch(97% 0 0deg);
 		--secondary-foreground: oklch(76.42% 0.1257 249.46deg);
@@ -72,7 +72,6 @@
 		--radius: 0.5rem;
 		--livi-dark: oklch(30.46% 0.0947 287.78deg);
 		--livi-slate: oklch(24% 0.035 258deg);
-		--livi-blue: oklch(14% 0.036 258.53deg);
 		--livi-muted: oklch(65% 0.025 285deg);
 	}
 
@@ -99,7 +98,6 @@
 		--ring: oklch(43.9% 0 0deg);
 		--livi-dark: oklch(30.46% 0.0947 287.78deg);
 		--livi-slate: oklch(24% 0.035 258deg);
-		--livi-blue: oklch(14% 0.036 258.53deg);
 		--livi-muted: oklch(65% 0.025 285deg);
 	}
 

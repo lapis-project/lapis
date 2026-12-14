@@ -3,6 +3,10 @@ import * as THREE from "three";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
 /** Base */
 
+const props = defineProps<{
+	isDark: boolean;
+}>();
+
 // Canvas
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 
@@ -15,27 +19,38 @@ const sizes = {
 	height: window.innerHeight,
 };
 
+const offsetX = 4;
+
 // Bubble Material
+
 const material = new THREE.MeshPhysicalMaterial({
-	metalness: 0,
-	roughness: 0.05,
+	color: new THREE.Color("#8470FF"),
+	metalness: props.isDark ? 0.5 : 0,
+	roughness: 0.015,
+
 	transmission: 1,
-	thickness: 1.5,
-	ior: 1.33,
-	transparent: true,
+	thickness: 0.8,
+	ior: 1.45,
+
 	clearcoat: 1,
-	clearcoatRoughness: 0.05,
+	clearcoatRoughness: 0.01,
+
+	envMapIntensity: 2,
+
+	transparent: true,
+	opacity: props.isDark ? 1 : 0.5,
+
+	side: THREE.DoubleSide,
+	depthWrite: false,
 });
 
 // Waveform Material
-const waveformMaterial = new THREE.MeshPhysicalMaterial({
-	color: 0xffffff,
-	metalness: 0,
-	roughness: 0.05,
-	transmission: 0.85,
-	thickness: 0.3,
-	ior: 1.2,
-	transparent: false,
+const waveformMaterial = new THREE.MeshBasicMaterial({
+	transparent: true,
+	opacity: 1,
+	depthTest: false,
+	depthWrite: false,
+	toneMapped: false,
 });
 
 type BubbleOptions = {
@@ -51,42 +66,67 @@ function createSpeechBubble({ width, height, material, tail }: BubbleOptions) {
 	const rx = width / 2;
 	const ry = height / 2;
 
-	const direction = tail === "right" ? 1 : -1;
-	const tailX = direction * width * 0.25;
+	const tailX = (tail === "right" ? 1 : -1) * width * 0.25;
+	const tailHalfWidth = width * 0.06;
+	const tailHeight = height * 0.3;
 
-	// Start at bottom left
-	shape.moveTo(-rx, 0);
+	const leftX = tailX - tailHalfWidth;
+	const rightX = tailX + tailHalfWidth;
 
-	// Left half and top of bubble
-	shape.absellipse(0, 0, rx, ry, Math.PI, 0, true);
+	// Exact ellipse attachment points
+	const leftAngle = Math.atan2(-Math.sqrt(1 - (leftX / rx) ** 2), leftX / rx);
 
-	// Right half down to tail
-	shape.absellipse(0, 0, rx, ry, 0, Math.PI / 2, true);
+	const rightAngle = Math.atan2(-Math.sqrt(1 - (rightX / rx) ** 2), rightX / rx);
 
-	// Tail
-	shape.lineTo(tailX + width * 0.06, -ry * 0.85);
-	shape.lineTo(tailX, -ry - height * 0.3);
-	shape.lineTo(tailX - width * 0.06, -ry * 0.85);
+	const leftY = ry * Math.sin(leftAngle);
+	const rightY = ry * Math.sin(rightAngle);
 
-	// Close bottom
-	shape.absellipse(0, 0, rx, ry, Math.PI / 2, Math.PI, true);
+	// Start at the RIGHT tail attachment
+	shape.moveTo(rightX, rightY);
+
+	// Draw the entire ellipse, skipping only the tail opening.
+	// IMPORTANT: Start and end angles must be in this order!
+	shape.absellipse(0, 0, rx, ry, rightAngle, leftAngle + Math.PI * 2, false, 0);
+
+	// Smoothly integrated pointed tail
+	shape.bezierCurveTo(
+		leftX - tailHalfWidth * 0.15,
+		leftY - tailHeight * 0.15,
+		tailX - tailHalfWidth * 0.3,
+		-ry - tailHeight * 0.65,
+		tailX,
+		-ry - tailHeight,
+	);
+
+	shape.bezierCurveTo(
+		tailX + tailHalfWidth * 0.3,
+		-ry - tailHeight * 0.65,
+		rightX + tailHalfWidth * 0.15,
+		rightY - tailHeight * 0.15,
+		rightX,
+		rightY,
+	);
+
+	shape.closePath();
 
 	const geometry = new THREE.ExtrudeGeometry(shape, {
 		depth: 0.12,
 		bevelEnabled: true,
-		bevelSegments: 8,
+		bevelSegments: 10,
 		steps: 1,
-		bevelSize: 0.04,
-		bevelThickness: 0.04,
-		curveSegments: 96,
+		bevelSize: 0.025,
+		bevelThickness: 0.035,
+		curveSegments: 64,
 	});
 
 	geometry.center();
 
 	const bubble = new THREE.Mesh(geometry, material);
+
 	bubble.castShadow = true;
 	bubble.receiveShadow = true;
 
+	bubble.renderOrder = 2;
 	return bubble;
 }
 
@@ -96,22 +136,39 @@ const waveformBars: {
 	base: number;
 }[] = [];
 
-function addWaveform(bubble: THREE.Mesh, count = 15) {
-	const barGeometry = new THREE.CapsuleGeometry(0.025, 0.12, 8, 16);
+function addWaveform(bubble: THREE.Mesh, count = 17) {
+	const barGeometry = new THREE.CapsuleGeometry(
+		0.02, // thickness
+		0.3, // height
+		8,
+		16,
+	);
+
+	const spacing = 0.08;
 
 	for (let i = 0; i < count; i++) {
 		const bar = new THREE.Mesh(barGeometry, waveformMaterial);
 
-		const phase = i * 0.6;
-		const base = 0.7 + Math.random() * 0.3;
+		const phase = i * 0.45;
 
-		bar.position.set((i - (count - 1) / 2) * 0.11, 0, 0);
+		// Symmetrical height distribution
+		const center = (count - 1) / 2;
+		const distance = Math.abs(i - center) / center;
+		const base = 0.45 + (1 - distance) * 0.7;
+
+		bar.position.set((i - center) * spacing, 0.12, 0.045);
 
 		bar.scale.y = base;
 
+		bar.renderOrder = 2;
+
 		bubble.add(bar);
 
-		waveformBars.push({ mesh: bar, phase, base });
+		waveformBars.push({
+			mesh: bar,
+			phase,
+			base,
+		});
 	}
 }
 
@@ -120,10 +177,12 @@ onMounted(() => {
 
 	//Environment Map (360 degree image surrounding the camera)
 	const rgbeLoader = new RGBELoader();
-	rgbeLoader.load("/assets/env-maps/cloud_4k.hdr", (envMap) => {
+	rgbeLoader.load("/assets/env-maps/studio_blue_2k.hdr", (envMap) => {
 		envMap.mapping = THREE.EquirectangularReflectionMapping;
 		scene.environment = envMap;
-		scene.background = null;
+
+		scene.environmentRotation.set(THREE.MathUtils.degToRad(90), 0, 0);
+		scene.background = props.isDark ? null : new THREE.Color("#ffffff");
 	});
 
 	// Bubbles
@@ -148,9 +207,14 @@ onMounted(() => {
 		tail: "left",
 	});
 
-	bubble1.position.set(-0.9, 0.8, 0);
-	bubble2.position.set(1.0, -0.15, 0.2);
-	bubble3.position.set(-1.0, -1.15, -0.1);
+	bubble1.position.set(-0.9 + offsetX, 0.8, 0);
+	bubble2.position.set(1.7 + offsetX, -0.3, 0.2);
+	bubble3.position.set(-1.0 + offsetX, -1.7, -0.1);
+
+	// Scale bubbles
+	bubble1.scale.setScalar(1.3);
+	bubble2.scale.setScalar(1.3);
+	bubble3.scale.setScalar(1.3);
 
 	bubble1.rotation.z = 0.08;
 	bubble1.rotation.y = -0.12;
@@ -174,15 +238,12 @@ onMounted(() => {
 	camera.lookAt(0, 0, 0);
 	scene.add(camera);
 
-	// // Controls
-	// const controls = new OrbitControls(camera, canvasRef.value);
-	// controls.enableDamping = true;
-
 	/** Renderer */
 	const renderer = new THREE.WebGLRenderer({
 		canvas: canvasRef.value,
 		antialias: true,
 	});
+
 	renderer.setSize(sizes.width, sizes.height);
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -193,10 +254,18 @@ onMounted(() => {
 	const tick = () => {
 		const elapsedTime = clock.getElapsedTime();
 
-		// Floating
-		bubble1.position.y = 0.8 + Math.sin(elapsedTime) * 0.15;
-		bubble2.position.y = -0.15 + Math.sin(elapsedTime + 2) * 0.15;
-		bubble3.position.y = -1.15 + Math.sin(elapsedTime + 4) * 0.15;
+		// Bubble animation
+		bubble1.rotation.y = -0.12 + Math.sin(elapsedTime * 1.2) * 0.14;
+		bubble1.rotation.x = Math.cos(elapsedTime * 0.9) * 0.05;
+		bubble1.rotation.z = 0.08 + Math.sin(elapsedTime * 0.8) * 0.04;
+
+		bubble2.rotation.y = 0.12 + Math.sin(elapsedTime * 1.6 + Math.PI) * 0.18;
+		bubble2.rotation.x = Math.sin(elapsedTime * 1.1 + 1.5) * 0.06;
+		bubble2.rotation.z = -0.08 + Math.cos(elapsedTime * 1.3) * 0.05;
+
+		bubble3.rotation.y = -0.08 + Math.sin(elapsedTime * 1.4 + 3) * 0.15;
+		bubble3.rotation.x = Math.cos(elapsedTime * 1.2 + 2) * 0.05;
+		bubble3.rotation.z = 0.04 + Math.sin(elapsedTime * 1.1 + 4) * 0.045;
 
 		// Rotating
 		bubble1.rotation.y += 0.001;
@@ -235,6 +304,17 @@ onMounted(() => {
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	});
 });
+
+watch(
+	() => props.isDark,
+	(isDark) => {
+		scene.background = isDark ? null : new THREE.Color("#ffffff");
+
+		material.opacity = isDark ? 1 : 0.5;
+		material.metalness = props.isDark ? 0.5 : 0;
+		material.needsUpdate = true;
+	},
+);
 </script>
 <template>
 	<canvas ref="canvasRef" class="fixed top-0 left-0 w-full h-full" />

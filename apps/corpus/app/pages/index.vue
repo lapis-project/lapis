@@ -7,6 +7,11 @@ const { $initLenis, $destroyLenis } = useNuxtApp();
 
 let lenis: ReturnType<typeof $initLenis> | null = null;
 
+const colorMode = useColorMode();
+const isDark = computed(() => {
+	return colorMode.value === "dark";
+});
+
 onMounted(() => {
 	lenis = $initLenis();
 });
@@ -20,10 +25,10 @@ onUnmounted(() => {
 <template>
 	<div class="relative">
 		<ClientOnly>
-			<Model3DScroll class="fixed inset-0 z-10 pointer-events-none" />
+			<Model3DScroll class="fixed inset-0 z-10 pointer-events-none" :is-dark="isDark" />
 		</ClientOnly>
 
-		<section class="min-h-screen flex items-center justify-center bg-livi-blue text-white">
+		<section class="min-h-screen flex items-center justify-center text-primary">
 			<div class="z-20 container">
 				<h1 class="text-xl uppercase text-livi-brand py-4">
 					Linguistisches Interface für Verbale Inhalte
@@ -38,15 +43,15 @@ onUnmounted(() => {
 			</div>
 		</section>
 
-		<section class="min-h-screen flex items-center justify-center bg-livi-slate text-white">
+		<section class="min-h-screen flex items-center justify-center bg-livi-slate text-primary">
 			<div class="z-20 container"><h1 class="text-6xl">Statistiken</h1></div>
 		</section>
 
-		<section class="z-20 min-h-screen flex items-center justify-center bg-livi-blue text-white">
+		<section class="z-20 min-h-screen flex items-center justify-center bg-livi-blue text-primary">
 			<div class="z-20 container"><h1 class="text-6xl">Alle Gesprächskorpora</h1></div>
 		</section>
 		<div
-			class="fixed inset-0 z-20 pointer-events-none bg-gradient-to-t from-livi-brand/40 via-livi-brand/10 to-transparent"
+			class="fixed inset-0 z-20 pointer-events-none bg-gradient-to-t from-livi-brand/50 via-livi-brand/10 to-transparent"
 		></div>
 	</div>
 </template>

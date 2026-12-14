@@ -1,9 +1,11 @@
 <script lang="ts" setup>
 import { refDebounced } from "@vueuse/core";
 
+import { DEFAULT_MAP_MODE, hexagonRadius } from "@/utils/map-mode";
 import {
 	type MapQueryPosition as MapPosition,
 	mapQueryPositions as positions,
+	serializeMapQuery,
 } from "@/utils/map-query";
 import {
 	associationStrength,
@@ -20,8 +22,9 @@ const colorStore = useColorStore();
 const { byVariant, normaliseGroups } = useVariantGroups();
 const { withoutNonAnswers } = useNonAnswers();
 
-const { sidebars, storedGroups, allGroups, allVariants, updateSidebar, matchColors, swapMaps } =
-	useMapSidebars({ split: true });
+const { sidebars, storedGroups, allGroups, allVariants, updateSidebar, swapMaps } = useMapSidebars({
+	split: true,
+});
 
 function activeVariants(position: MapPosition) {
 	const selected = withoutNonAnswers(sidebars.value[position].selectedVariants);
@@ -73,7 +76,7 @@ watch(idsAvailable, (available) => {
 	if (!available && comparisonMatchMode.value === "id") comparisonMatchMode.value = "location";
 });
 
-const { association, entryOverlap, flowHighlight, matchedEntries, variantFlowData } =
+const { association, entryOverlap, flowHighlight, matchedEntries, variantCounts, variantFlowData } =
 	usePhenomenonComparison(
 		comparisonSide("left"),
 		comparisonSide("right"),
@@ -118,6 +121,46 @@ const mapHighlight = computed(() =>
 );
 
 const { locale } = useI18n();
+
+const jointViewItems = computed(() => [
+	{ label: t("Comparison.joint-map"), value: "map", slot: "map" as const },
+	{ label: t("Comparison.table"), value: "table", slot: "table" as const },
+]);
+
+const localePath = useLocalePath();
+
+function databaseLink(position: MapPosition, variants: Array<string>) {
+	const dataset = datasetStore.datasetForMap(position);
+	const { question } = sidebars.value[position];
+	return localePath({
+		path: "/db",
+		query: serializeMapQuery({
+			palette: colorStore.activePaletteId,
+			maps: {
+				left: {
+					dataset,
+					question,
+					variants,
+					groups: storedGroups[position].value,
+					colors: colorStore.getCustomColors(dataset, question),
+					mode: DEFAULT_MAP_MODE,
+					radius: hexagonRadius.default,
+				},
+			},
+		}),
+	});
+}
+
+const countSides = computed(() =>
+	positions.map((position) => ({
+		position,
+		question: sidebars.value[position].question,
+		counts: variantCounts.value[position].map((variant) => ({
+			...variant,
+			to: databaseLink(position, variant.variants),
+		})),
+	})),
+);
 
 const comparisonStats = computed(() => {
 	const { common, onlyLeft, onlyRight } = entryOverlap.value;
@@ -204,6 +247,7 @@ const comparisonStats = computed(() => {
 					:model-value="comparisonMatchMode"
 					variant="outline"
 					@update:model-value="selectMatchMode"
+					:ui="{ item: 'data-active:bg-primary data-active:text-background' }"
 				></UToggleGroup>
 				<span class="text-muted-foreground text-xs"
 					>{{ entryOverlap.common }} {{ t("Comparison.common-entries", 2) }}</span
@@ -246,29 +290,81 @@ const comparisonStats = computed(() => {
 					aria-labelledby="joint-map-heading"
 					class="flex min-w-0 w-full flex-col rounded-lg p-5 border"
 				>
-					<div class="flex justify-between">
-						<h2 id="joint-map-heading" class="text-sm font-semibold mb-3">
-							{{ t("Comparison.joint-map") }}
-						</h2>
-						<p class="text-muted-foreground text-xs self-end">
-							{{ t("Comparison.fill", { phenomenon: sidebars.left.question }) }} ·
-							{{ t("Comparison.outline", { phenomenon: sidebars.right.question }) }}
-						</p>
-					</div>
-					<VisualisationContainer
-						v-slot="{ height, width }"
-						class="border min-h-0 flex-1 aspect-video lg:aspect-auto"
-						:fullscreen="false"
+					<h2 id="joint-map-heading" class="sr-only">{{ t("Comparison.common-entries") }}</h2>
+					<UTabs
+						class="min-h-0 flex-1"
+						color="neutral"
+						default-value="map"
+						:items="jointViewItems"
+						:ui="{
+							root: 'gap-3',
+							list: 'w-fit gap-4 border-0 p-0 mr-auto',
+							trigger: 'px-0 py-0.5 text-sm font-semibold',
+							content: 'flex min-h-0 flex-1 flex-col gap-2',
+						}"
+						variant="link"
 					>
-						<div v-if="height && width" class="w-full h-full">
-							<GeoMap
-								:colors="leftMap.variantColors.value"
-								:controls="false"
-								:data="jointMapData"
-								:highlight="mapHighlight"
-							></GeoMap>
-						</div>
-					</VisualisationContainer>
+						<template #map>
+							<p class="text-muted-foreground text-xs">
+								{{ t("Comparison.fill", { phenomenon: sidebars.left.question }) }} ·
+								{{ t("Comparison.outline", { phenomenon: sidebars.right.question }) }}
+							</p>
+							<VisualisationContainer
+								v-slot="{ height, width }"
+								class="border min-h-0 flex-1 aspect-video lg:aspect-auto"
+								:fullscreen="false"
+							>
+								<div v-if="height && width" class="w-full h-full">
+									<GeoMap
+										:colors="leftMap.variantColors.value"
+										:controls="false"
+										:data="jointMapData"
+										:highlight="mapHighlight"
+									></GeoMap>
+								</div>
+							</VisualisationContainer>
+						</template>
+						<template #table>
+							<div class="relative min-h-0 flex-1 aspect-video lg:aspect-auto">
+								<div
+									class="absolute inset-0 overflow-y-auto grid grid-cols-2 gap-x-4 content-start"
+								>
+									<div v-for="side in countSides" :key="side.position" class="min-w-0">
+										<h3 class="text-sm font-semibold wrap-anywhere mb-2">{{ side.question }}</h3>
+										<p v-if="side.counts.length === 0" class="text-sm text-muted">
+											{{ t("Comparison.no-entries") }}
+										</p>
+										<dl v-else class="divide-y divide-muted border-t border-muted text-sm">
+											<div
+												v-for="variant in side.counts"
+												:key="variant.id"
+												class="flex items-baseline justify-between gap-2 py-1.5"
+											>
+												<dt class="min-w-0 wrap-anywhere flex items-baseline gap-2">
+													<span
+														aria-hidden="true"
+														class="size-2.5 shrink-0 rounded-full"
+														:class="side.position === 'right' && 'border-2'"
+														:style="
+															side.position === 'left'
+																? { backgroundColor: variant.color }
+																: { borderColor: variant.color }
+														"
+													></span>
+													<NuxtLink class="hover:underline" :to="variant.to">{{
+														variant.label
+													}}</NuxtLink>
+												</dt>
+												<dd class="shrink-0 font-medium tabular-nums">
+													{{ variant.count.toLocaleString(locale) }}
+												</dd>
+											</div>
+										</dl>
+									</div>
+								</div>
+							</div>
+						</template>
+					</UTabs>
 				</section>
 			</div>
 		</div>

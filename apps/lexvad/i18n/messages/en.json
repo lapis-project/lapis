@@ -72,6 +72,8 @@
 		"swap": "Swap phenomena",
 		"share-of-source-flow": "{share} of the flow from {source}",
 		"joint-map": "Joint map",
+		"table": "Attestation counts",
+		"no-entries": "No entries",
 		"fill": "Fill: {phenomenon}",
 		"outline": "Outline: {phenomenon}",
 		"common-entries": "Common entries | common entries",

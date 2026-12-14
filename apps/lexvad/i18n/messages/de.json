@@ -72,6 +72,8 @@
 		"swap": "Phänomene tauschen",
 		"share-of-source-flow": "{share} des Flusses von {source}",
 		"joint-map": "Gemeinsame Karte",
+		"table": "Belegzahlen",
+		"no-entries": "Keine Einträge",
 		"fill": "Füllung: {phenomenon}",
 		"outline": "Umriss: {phenomenon}",
 		"common-entries": "Gemeinsame Einträge | gemeinsame Einträge",

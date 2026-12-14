@@ -68,6 +68,7 @@
 		"match-by-location": "Ort",
 		"pair-answers-by": "Antworten zuordnen nach",
 		"variant-flow": "Variantenfluss",
+		"share-of-source-flow": "{share} des Flusses von {source}",
 		"joint-map": "Gemeinsame Karte",
 		"fill": "Füllung: {phenomenon}",
 		"outline": "Umriss: {phenomenon}",

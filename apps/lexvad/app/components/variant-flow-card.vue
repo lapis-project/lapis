@@ -10,6 +10,8 @@ import type { VariantFlowLink, VariantFlowNode } from "~/composables/use-phenome
 
 use([SankeyChart, TooltipComponent, GraphicComponent, SVGRenderer]);
 
+const t = useTranslations();
+
 const props = defineProps<{
 	left: string;
 	right: string;
@@ -64,7 +66,11 @@ const chartData = computed(() => {
 		targetLabel: link.target.label,
 	}));
 	const total = links.reduce((sum, link) => sum + link.value, 0);
-	return { nodes: [...nodes.values()], links, total };
+	const sourceTotals = new Map<string, number>();
+	links.forEach(({ source, value }) => {
+		sourceTotals.set(source, (sourceTotals.get(source) ?? 0) + value);
+	});
+	return { nodes: [...nodes.values()], links, total, sourceTotals };
 });
 
 const dimensions = { LEFT: 120, RIGHT: 120, TOP: 50, BOTTOM: 20, NODE_WIDTH: 20 };
@@ -94,9 +100,22 @@ onMounted(() => {
 });
 onBeforeUnmount(() => ro?.disconnect());
 
-function percentage(value: number) {
-	const { total } = chartData.value;
+function percentage(value: number, total: number) {
 	return `${(total > 0 ? (value / total) * 100 : 0).toFixed(1)}%`;
+}
+
+function tooltip(
+	dataType: string,
+	data: { text?: string; source?: string; sourceLabel?: string; targetLabel?: string },
+	value: number,
+) {
+	const { total, sourceTotals } = chartData.value;
+	if (dataType !== "edge") return `${data.text}: ${percentage(value, total)}`;
+	const share = percentage(value, sourceTotals.get(data.source!) ?? 0);
+	return [
+		`${data.sourceLabel} → ${data.targetLabel}`,
+		t("Comparison.share-of-source-flow", { share, source: data.sourceLabel! }),
+	].join("<br>");
 }
 
 const option = computed(() => {
@@ -124,12 +143,9 @@ const option = computed(() => {
 				value,
 			}: {
 				dataType: string;
-				data: { text?: string; sourceLabel?: string; targetLabel?: string };
+				data: Parameters<typeof tooltip>[1];
 				value: number;
-			}) =>
-				dataType === "edge"
-					? `${data.sourceLabel} → ${data.targetLabel}: ${percentage(value)}`
-					: `${data.text}: ${percentage(value)}`,
+			}) => tooltip(dataType, data, value),
 		},
 		graphic: columnLabels.value.map((text, d) => ({
 			type: "text",

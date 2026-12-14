@@ -68,6 +68,7 @@
 		"match-by-location": "Location",
 		"pair-answers-by": "Pair answers by",
 		"variant-flow": "Variant flow",
+		"share-of-source-flow": "{share} of the flow from {source}",
 		"joint-map": "Joint map",
 		"fill": "Fill: {phenomenon}",
 		"outline": "Outline: {phenomenon}",

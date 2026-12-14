@@ -7,7 +7,7 @@
 FROM node:26.13.1-alpine AS build
 
 # Node 26 does not bundle Corepack; install the version pinned in package.json.
-RUN npm install --global pnpm@12.14.0
+RUN npm install --global pnpm@12.23.0
 
 # Create and set up a non-root user and working directory for security
 RUN mkdir /app && chown -R node:node /app
@@ -18,16 +18,11 @@ USER node
 # This separation allows Docker to cache the installed dependencies effectively.
 COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
-# Copy the package.json for all workspaces in the monorepo.
-COPY --chown=node:node apps/backend/package.json ./apps/backend/
-COPY --chown=node:node apps/corpus/package.json ./apps/corpus/
-COPY --chown=node:node apps/lexat/package.json ./apps/lexat/
+# Copy the manifests for WBOE and its shared Nuxt layer.
 COPY --chown=node:node apps/wboe/package.json ./apps/wboe/
 COPY --chown=node:node apps/ui/package.json ./apps/ui/
 
 # Install workspace dependencies using the Alpine image's pinned Node binary.
-# This is critical to ensure that layers (`ui`) and other dependencies are available when building the `lexat` app.
-# The --mount flag uses Docker's build cache to speed up subsequent builds, targeting the pnpm store location for the 'node' user.
 RUN --mount=type=cache,id=pnpm,target=/home/node/.local/share/pnpm/store pnpm install --frozen-lockfile --no-runtime
 
 # Now, copy the rest of the source code
@@ -43,14 +38,6 @@ RUN pnpm run -F ui build
 ARG NUXT_PUBLIC_APP_BASE_URL
 ARG NUXT_PUBLIC_BOTS
 ARG NUXT_PUBLIC_REDMINE_ID
-
-# Accept the Client ID at build time (safe, as it's a public identifier)
-ARG STUDIO_GITHUB_CLIENT_ID
-ENV STUDIO_GITHUB_CLIENT_ID=$STUDIO_GITHUB_CLIENT_ID
-
-# Provide a dummy value for the secret so the module registers the auth API routes
-# (The real secret will be securely injected by Kubernetes at runtime)
-ENV STUDIO_GITHUB_CLIENT_SECRET="build_dummy_secret"
 
 # Build the target application. This script is defined in your root package.json.
 RUN echo "Cache Bust V1" && pnpm run -F wboe build

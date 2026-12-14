@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getNoskeAuthHeaders } from "@/search/auth.ts";
+import { requestCorpusTokenCount } from "@/search/corpusInfo.ts";
 import { searchRequest } from "@/search/index.ts";
 import { requestTranscriptMatches } from "@/search/transcriptMatches.ts";
 
@@ -266,5 +267,145 @@ describe("Corpus concordance transport", () => {
 
 		expect(() => getNoskeAuthHeaders()).toThrow(/not allowed in HTTP Basic auth/);
 		expect(fetchMock).not.toHaveBeenCalled();
+	});
+});
+
+describe("Corpus info token count lookup", () => {
+	it.each([
+		["112345722", 112_345_722],
+		[42_000, 42_000],
+		["0", 0],
+		[0, 0],
+	])("parses whole-corpus tokencount=%j from corp_info", async (tokencount, expected) => {
+		fetchMock.mockResolvedValueOnce(respond({ sizes: { tokencount } }));
+
+		const result = await requestCorpusTokenCount();
+		expect(result).toEqual({ data: expected, error: null });
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		const [url, init] = fetchMock.mock.calls[0]!;
+		expect(url).toBe(
+			"https://noske.test/bonito/run.cgi/corp_info?corpname=configured-corpus&format=json",
+		);
+		expect(init?.headers).toBeUndefined();
+		expect(init?.signal).toBeInstanceOf(AbortSignal);
+	});
+
+	it("normalizes NOSKE_INTERNAL_URL without trailing slash and sends Basic Auth headers", async () => {
+		vi.stubEnv("NOSKE_INTERNAL_URL", "https://noske.test/bonito/run.cgi");
+		vi.stubEnv("NOSKE_USERNAME", "corpus-user");
+		vi.stubEnv("NOSKE_PASSWORD", "secret-pass");
+		const expectedAuth = `Basic ${Buffer.from("corpus-user:secret-pass", "utf8").toString("base64")}`;
+
+		fetchMock.mockResolvedValueOnce(respond({ sizes: { tokencount: "999" } }));
+
+		const result = await requestCorpusTokenCount();
+		expect(result).toEqual({ data: 999, error: null });
+		const [url, init] = fetchMock.mock.calls[0]!;
+		expect(url).toBe(
+			"https://noske.test/bonito/run.cgi/corp_info?corpname=configured-corpus&format=json",
+		);
+		expect(init?.headers).toEqual({ Authorization: expectedAuth });
+	});
+
+	it("resolves subcorpus token counts by name or n when subcorpus is requested", async () => {
+		fetchMock.mockResolvedValueOnce(
+			respond({
+				sizes: { tokencount: "1000000" },
+				subcorpora: [
+					{ n: "PP03", name: "PP03", tokens: 650_000 },
+					{ n: "PP04", tokens: "250000" },
+				],
+			}),
+		);
+
+		const pp03 = await requestCorpusTokenCount({ subcorpus: "PP03" });
+		expect(pp03).toEqual({ data: 650_000, error: null });
+		expect(fetchMock.mock.calls[0]?.[0]).toBe(
+			"https://noske.test/bonito/run.cgi/corp_info?corpname=configured-corpus&format=json&subcorpora=1",
+		);
+
+		fetchMock.mockResolvedValueOnce(
+			respond({
+				sizes: { tokencount: "1000000" },
+				subcorpora: [{ n: "PP04", tokens: "250000" }],
+			}),
+		);
+		expect(await requestCorpusTokenCount({ subcorpus: "PP04" })).toEqual({
+			data: 250_000,
+			error: null,
+		});
+	});
+
+	it("returns null without error when the requested subcorpus is not defined", async () => {
+		fetchMock.mockResolvedValueOnce(
+			respond({
+				sizes: { tokencount: "1000000" },
+				subcorpora: [{ n: "PP03", tokens: 650_000 }],
+			}),
+		);
+
+		expect(await requestCorpusTokenCount({ subcorpus: "PP02" })).toEqual({
+			data: null,
+			error: null,
+		});
+	});
+
+	it.each([
+		null,
+		[],
+		{},
+		{ error: "Corpus not found" },
+		{ sizes: {} },
+		{ sizes: { tokencount: "-1" } },
+		{ sizes: { tokencount: "12.5" } },
+		{ sizes: { tokencount: "1,000" } },
+		{ sizes: { tokencount: "9007199254740992" } },
+		{ sizes: { tokencount: null } },
+	])("rejects malformed corp_info responses: %j", async (body) => {
+		fetchMock.mockResolvedValueOnce(respond(body));
+		const result = await requestCorpusTokenCount();
+		expect(result.data).toBeNull();
+		expect(result.error?.status).toBeNull();
+		expect(result.error?.message).toBeTruthy();
+	});
+
+	it.each([{ subcorpora: "bad" }, { subcorpora: [{ n: "PP03", tokens: "bad" }] }])(
+		"rejects malformed subcorpora responses: %j",
+		async (body) => {
+			fetchMock.mockResolvedValueOnce(respond(body));
+			const result = await requestCorpusTokenCount({ subcorpus: "PP03" });
+			expect(result.data).toBeNull();
+			expect(result.error?.status).toBeNull();
+			expect(result.error?.message).toBeTruthy();
+		},
+	);
+
+	it("reports HTTP errors, network errors, invalid JSON, and timeouts", async () => {
+		fetchMock.mockResolvedValueOnce(
+			new Response("Unauthorized", { status: 401, statusText: "Unauthorized" }),
+		);
+		expect(await requestCorpusTokenCount()).toEqual({
+			data: null,
+			error: { status: 401, message: "Unauthorized" },
+		});
+
+		fetchMock.mockRejectedValueOnce(new Error("Connection refused"));
+		expect(await requestCorpusTokenCount()).toEqual({
+			data: null,
+			error: { status: null, message: "Connection refused" },
+		});
+
+		fetchMock.mockResolvedValueOnce(new Response("not-json"));
+		expect((await requestCorpusTokenCount()).error).not.toBeNull();
+
+		vi.useFakeTimers();
+		fetchMock.mockImplementationOnce(() => new Promise(() => {}));
+		const lookup = requestCorpusTokenCount({ timeoutMs: 5_000 });
+		await vi.advanceTimersByTimeAsync(5_000);
+		expect(await lookup).toEqual({
+			data: null,
+			error: { status: null, message: expect.stringContaining("timed out") },
+		});
+		expect(fetchMock.mock.calls.at(-1)?.[1]?.signal?.aborted).toBe(true);
 	});
 });

@@ -163,6 +163,8 @@
 		"title": "Page not found"
 	},
 	"LandingPage": {
-		"title": "Dictionary of Bavarian Dialects in Austria"
+		"title": "Dictionary of Bavarian Dialects in Austria",
+		"word-cloud-title": "Explore words in the WBÖ",
+		"word-cloud-count": "{count} WBÖ articles"
 	}
 }

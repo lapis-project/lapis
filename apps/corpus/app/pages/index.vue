@@ -20,7 +20,7 @@ onUnmounted(() => {
 <template>
 	<div class="relative">
 		<ClientOnly>
-			<Model3DScroll class="absolute inset-0 z-0" />
+			<Model3DScroll class="fixed inset-0 z-10 pointer-events-none" />
 		</ClientOnly>
 
 		<section class="min-h-screen flex items-center justify-center bg-livi-blue text-white">

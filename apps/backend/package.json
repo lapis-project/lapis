@@ -26,6 +26,7 @@
 		"test:cms-handler": "vitest cmsHandler",
 		"test:corpus-handler": "vitest corpusHandler",
 		"test:question-handler": "vitest questionHandler",
+		"test:stat-handler": "vitest statHandler",
 		"test:user-handler": "vitest userHandler"
 	},
 	"dependencies": {

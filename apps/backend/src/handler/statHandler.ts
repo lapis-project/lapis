@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { getAgeBuckets, getAllStatData, getProjectById } from "@/db/statRepository.ts";
 import type { AppEnv } from "@/lib/context.ts";
 import { type CorpusTokenCountResult, requestCorpusTokenCount } from "@/search/corpusInfo.ts";
+import { getTotalAudioDuration } from "@/service/audioService.ts";
 
 const DEFAULT_PROJECT_ID = 1;
 const DIOE_PROJECT_ID = 2;
@@ -86,10 +87,14 @@ const statistics = new Hono<AppEnv>().get("/", async (c) => {
 					? requestCorpusTokenCount({ subcorpus: project.project_name })
 					: Promise.resolve({ data: null, error: null });
 
-		const [data, ageResult, tokenResult] = await Promise.all([
+		const audioDurationPromise: Promise<number | null> =
+			project.id === DIOE_PROJECT_ID ? getTotalAudioDuration() : Promise.resolve(null);
+
+		const [data, ageResult, tokenResult, audioDuration] = await Promise.all([
 			getAllStatData(projectIdParsed),
 			getAgeBuckets(projectIdParsed, parsedBuckets),
 			tokenCountPromise,
+			audioDurationPromise,
 		]);
 
 		if (tokenResult.error) {
@@ -103,6 +108,7 @@ const statistics = new Hono<AppEnv>().get("/", async (c) => {
 				age: ageResult.buckets,
 				age_unknown: ageResult.unknown,
 				tokens: tokenResult.data,
+				audio_duration: audioDuration,
 				...data,
 			},
 			200,

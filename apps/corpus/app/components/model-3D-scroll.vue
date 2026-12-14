@@ -7,6 +7,30 @@ const props = defineProps<{
 	isDark: boolean;
 }>();
 
+const { $initLenis } = useNuxtApp();
+
+let targetProgress = 0;
+let currentProgress = 0;
+
+let lenis: ReturnType<typeof $initLenis> | null = null;
+
+const onLenisScroll = (event: any) => {
+	const statistics = document.querySelector("#statistics");
+
+	if (!statistics) return;
+
+	const statisticsTop = statistics.getBoundingClientRect().top + event.scroll;
+
+	const startScroll = 0;
+	const endScroll = statisticsTop;
+
+	targetProgress = THREE.MathUtils.clamp(
+		(event.scroll - startScroll) / (endScroll - startScroll),
+		0,
+		1,
+	);
+};
+
 // Canvas
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 
@@ -175,6 +199,9 @@ function addWaveform(bubble: THREE.Mesh, count = 17) {
 onMounted(() => {
 	if (!canvasRef.value) return;
 
+	lenis = $initLenis();
+	lenis.on("scroll", onLenisScroll);
+
 	//Environment Map (360 degree image surrounding the camera)
 	const rgbeLoader = new RGBELoader();
 	rgbeLoader.load("/assets/env-maps/studio_blue_2k.hdr", (envMap) => {
@@ -231,6 +258,10 @@ onMounted(() => {
 	addWaveform(bubble2, 13);
 	addWaveform(bubble3, 15);
 
+	const bubble1Start = bubble1.position.clone();
+	const bubble2Start = bubble2.position.clone();
+	const bubble3Start = bubble3.position.clone();
+
 	/** Camera */
 	// Base camera
 	const camera = new THREE.PerspectiveCamera(75, sizes.width / sizes.height, 0.1, 100);
@@ -249,10 +280,47 @@ onMounted(() => {
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
 	renderer.toneMappingExposure = 1.2;
 
+	function animateBubbles(time: number, delta: number) {
+		// Smoothly follow scroll progress
+		currentProgress = THREE.MathUtils.damp(currentProgress, targetProgress, 5, delta);
+
+		const transition = THREE.MathUtils.clamp(currentProgress, 0, 1);
+
+		const eased = THREE.MathUtils.smoothstep(transition, 0, 1);
+
+		// Bubble 1 disappears
+		bubble1.scale.setScalar(1.3 * (1 - eased));
+
+		bubble1.position.x = THREE.MathUtils.lerp(bubble1Start.x, bubble1Start.x - 4, eased);
+
+		// Bubble 2 disappears
+		bubble2.scale.setScalar(1.3 * (1 - eased));
+
+		bubble2.position.x = THREE.MathUtils.lerp(bubble2Start.x, bubble2Start.x + 4, eased);
+
+		// Bubble 3 moves to the center
+		const basePosition = new THREE.Vector3().lerpVectors(
+			bubble3Start,
+			new THREE.Vector3(0, 0, 0),
+			eased,
+		);
+
+		// Grow
+		const scale = THREE.MathUtils.lerp(1.3, 2.5, eased);
+		bubble3.scale.setScalar(scale);
+
+		// Float after reaching the center
+		const floatAmount = THREE.MathUtils.smoothstep(currentProgress, 0.65, 0.85);
+
+		bubble3.position.x = basePosition.x;
+		bubble3.position.y = basePosition.y + Math.sin(time * 1.5) * 0.12 * floatAmount;
+		bubble3.position.z = basePosition.z;
+	}
 	/** Animate */
 	const clock = new THREE.Clock();
 	const tick = () => {
-		const elapsedTime = clock.getElapsedTime();
+		const elapsedTime = clock.elapsedTime;
+		const delta = clock.getDelta();
 
 		// Bubble animation
 		bubble1.rotation.y = -0.12 + Math.sin(elapsedTime * 1.2) * 0.14;
@@ -271,6 +339,8 @@ onMounted(() => {
 		bubble1.rotation.y += 0.001;
 		bubble2.rotation.y += 0.0015;
 		bubble3.rotation.y += 0.0008;
+
+		animateBubbles(elapsedTime, delta);
 
 		// Waveform animation
 		waveformBars.forEach(({ mesh, phase, base }) => {
@@ -303,6 +373,10 @@ onMounted(() => {
 		renderer.setSize(sizes.width, sizes.height);
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	});
+});
+
+onBeforeUnmount(() => {
+	lenis?.off("scroll", onLenisScroll);
 });
 
 watch(

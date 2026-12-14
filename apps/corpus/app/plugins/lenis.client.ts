@@ -17,6 +17,7 @@ export default defineNuxtPlugin(() => {
 					wheelMultiplier: 1,
 					touchMultiplier: 2,
 					anchors: true,
+					allowNestedScroll: "smooth",
 				});
 
 				return lenis;

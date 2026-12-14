@@ -176,6 +176,7 @@ const option = computed(() => {
 	<div ref="container" :style="{ height: '400px', width: '100%' }">
 		<VChart
 			v-if="width"
+			:init-options="{ renderer: 'svg' }"
 			:option="option"
 			autoresize
 			@mouseout="emit('hover-flow', null)"

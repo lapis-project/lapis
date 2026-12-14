@@ -5,6 +5,10 @@
 		}
 	},
 	"AnalyticsLayout": {
+		"ignore-non-answers": {
+			"description": "e.g. Sonstige, Irrelevant, keine Angabe",
+			"label": "Ignore non-answers"
+		},
 		"sidebar-title": "Analysis views",
 		"stats-details": "Statistics and method",
 		"navigation": {
@@ -15,6 +19,10 @@
 			"sankey": {
 				"description": "Sankey chart of variants",
 				"label": "Two phenomena side by side"
+			},
+			"network": {
+				"description": "Network of agreeing answers",
+				"label": "Similar questionnaires"
 			}
 		}
 	},
@@ -79,7 +87,7 @@
 		"association-medium": "medium",
 		"association-strong": "strong",
 		"cramers-v-unavailable": "Needs at least two variants per side",
-		"statistics-description": "Entries are paired by questionnaire ID or by location; for locations, a radius can also be set. Each paired entry counts once in total in the variant flow: if it matches several locations, it is split equally among them. If a questionnaire or location has several variants, they are counted in proportion to their frequency.\nThe joint map shows all paired entries: the fill stands for the variant of the left phenomenon, the outline for that of the right one. If there are several variants, the first one is shown. If there is no counterpart at the same location, only the fill or only the outline appears."
+		"statistics-description": "Entries are paired by questionnaire ID or by location; for locations, a radius can also be set. Each paired entry counts once in total in the variant flow: if it matches several locations, it is split equally among them. If a questionnaire or location has several variants, they are counted in proportion to their frequency. Whether entries such as Sonstige, Irrelevant or keine Angabe count as answers can be set in the sidebar.\nThe joint map shows all paired entries: the fill stands for the variant of the left phenomenon, the outline for that of the right one. If there are several variants, the first one is shown. If there is no counterpart at the same location, only the fill or only the outline appears."
 	},
 	"DatasetFields": {
 		"Item": "Variable",
@@ -285,6 +293,42 @@
 	"MobileAlert": {
 		"title": "Please note",
 		"text": "This area of the website is not designed for use on smartphones."
+	},
+	"Network": {
+		"color-legend": "Colour: group",
+		"spread-legend": "Circles from the same place are spread around it",
+		"color-legend-unlinked": "Grey circles: no links",
+		"common-of-compared": "{common} of {compared} answers in common",
+		"questionnaire-agreement": "Agreement",
+		"groups": "Groups",
+		"groups-description": "A group holds all questionnaires linked directly or through others.",
+		"hide-unlinked": "Hide questionnaires without links",
+		"largest-group": "largest: {n} questionnaires",
+		"link-count": "Links",
+		"links": "{n} links | {n} link | {n} links",
+		"links-on-map": "Links on the map",
+		"map": "Map",
+		"min-agreement-value": "at least {value}",
+		"mean-common": "on average {common} of {compared} answers in common",
+		"mean-agreement": "Mean agreement",
+		"min-compared": "Compared phenomena",
+		"min-compared-value": "at least {n} of {total}",
+		"network": "Network",
+		"no-ids": "The network needs an ID to assign answers to a questionnaire. This dataset has no ID column.",
+		"of-pairs": "of {pairs} comparable pairs",
+		"pilot-note": "The simulated copies in the pilot data are left out, as their answers are the same as those of the original questionnaire.",
+		"questionnaire": "Questionnaire",
+		"questionnaires": "Questionnaires",
+		"statistics-description": "The agreement between two questionnaires is the share of compared phenomena with a common answer: common answers ÷ compared phenomena. All phenomena answered in both questionnaires are compared; pairs with fewer such phenomena than chosen (initially half of the most complete questionnaire) do not count as comparable. If several variants are given, one match is enough. Variant groups made on the map count as one answer. Whether entries such as Sonstige, Irrelevant or keine Angabe count as answers can be set in the sidebar.\nA link is drawn from the chosen agreement upwards. Values that occur can be chosen; at most the {max} closest links are shown. In the network, questionnaires with more common answers move closer together; their position has no other meaning. The mean agreement covers all comparable pairs, whatever the chosen agreement.\n",
+		"truncated": "Only the {shown} closest of {total} links are shown.",
+		"unlinked": "{n} without links"
+	},
+	"NetworkPage": {
+		"description": "Each circle stands for one questionnaire. Questionnaires with similar answers are linked by lines. The network shows which questionnaires form linguistic clusters, and the map shows where in Austria they are located.",
+		"meta": {
+			"title": "Network view"
+		},
+		"title": "Which questionnaires are similar?"
 	},
 	"NotFoundPage": {
 		"meta": {

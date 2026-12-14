@@ -3,6 +3,13 @@ import { booleanPointInPolygon, point } from "@turf/turf";
 import bundeslaender from "#layers/ui/app/assets/data/bundeslaender.json";
 import regions from "#layers/ui/app/assets/data/dialektregionen-lexat21-optimized.geojson.json";
 
+/** Placeholders for missing or unusable answers rather than actual variants. */
+const SPECIAL_LEXEMES = ["sonstige", "irrelevant", "keine angabe", "ohne angabe"];
+
+export function isSpecialLexeme(variant: string) {
+	return SPECIAL_LEXEMES.includes(variant.toLowerCase());
+}
+
 export interface DataEntry {
 	iddoc: number | string;
 	Id?: string;

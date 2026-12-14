@@ -19,13 +19,14 @@ const t = useTranslations();
 const datasetStore = useDatasetStore();
 const colorStore = useColorStore();
 const { byVariant, normaliseGroups } = useVariantGroups();
+const { withoutNonAnswers } = useNonAnswers();
 
 const { sidebars, storedGroups, allGroups, allVariants, updateSidebar, matchColors, swapMaps } =
 	useMapSidebars({ split: true });
 
 function activeVariants(position: MapPosition) {
-	const { selectedVariants } = sidebars.value[position];
-	return selectedVariants.length > 0 ? selectedVariants : allVariants(position);
+	const selected = withoutNonAnswers(sidebars.value[position].selectedVariants);
+	return selected.length > 0 ? selected : withoutNonAnswers(allVariants(position));
 }
 
 function comparisonSide(position: MapPosition) {
@@ -64,6 +65,10 @@ const comparisonMatchItems = computed(() => [
 	},
 	{ label: t("Comparison.match-by-location"), value: "location" },
 ]);
+
+function selectMatchMode(mode: unknown) {
+	if (mode === "id" || mode === "location") comparisonMatchMode.value = mode;
+}
 watch(idsAvailable, (available) => {
 	if (!available && comparisonMatchMode.value === "id") comparisonMatchMode.value = "location";
 });
@@ -81,7 +86,7 @@ function mapDataFor(position: MapPosition) {
 		position,
 		() => datasetStore.datasetForMap(position),
 		() => sidebars.value[position].question,
-		() => sidebars.value[position].selectedVariants,
+		() => activeVariants(position),
 	);
 }
 
@@ -182,8 +187,9 @@ const comparisonStats = computed(() => {
 				}}</span>
 				<UToggleGroup
 					:items="comparisonMatchItems"
-					v-model="comparisonMatchMode"
+					:model-value="comparisonMatchMode"
 					variant="outline"
+					@update:model-value="selectMatchMode"
 				></UToggleGroup>
 				<span class="text-muted-foreground text-xs"
 					>{{ entryOverlap.common }} {{ t("Comparison.common-entries", 2) }}</span

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { NavigationMenuItem } from "@nuxt/ui";
 const t = useTranslations();
+const { ignoreNonAnswers } = useNonAnswers();
 
 const links = computed(
 	() =>
@@ -9,6 +10,11 @@ const links = computed(
 				label: t("AnalyticsLayout.navigation.sankey.label"),
 				to: "/analytics/sankey",
 				description: t("AnalyticsLayout.navigation.sankey.description"),
+			},
+			{
+				label: t("AnalyticsLayout.navigation.network.label"),
+				to: "/analytics/network",
+				description: t("AnalyticsLayout.navigation.network.description"),
 			},
 		] satisfies Array<NavigationMenuItem>,
 );
@@ -50,6 +56,17 @@ const links = computed(
 								</span>
 							</template>
 						</UNavigationMenu>
+						<template v-if="!collapsed">
+							<USeparator class="my-2" />
+							<USwitch
+								v-model="ignoreNonAnswers"
+								class="px-4"
+								color="neutral"
+								:description="t('AnalyticsLayout.ignore-non-answers.description')"
+								:label="t('AnalyticsLayout.ignore-non-answers.label')"
+								size="sm"
+							/>
+						</template>
 					</template>
 				</UDashboardSidebar>
 

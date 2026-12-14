@@ -8,6 +8,7 @@ import {
 	BitmapLayer,
 	GeoJsonLayer,
 	type GeoJsonLayerProps,
+	LineLayer,
 	PolygonLayer,
 	ScatterplotLayer,
 } from "@deck.gl/layers";
@@ -18,7 +19,7 @@ import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 
 import bundeslaenderJson from "#layers/ui/app/assets/data/bundeslaender.json";
 import regionsJson from "#layers/ui/app/assets/data/dialektregionen-lexat21-optimized.geojson.json";
-import MapTooltip from "@/components/map-tooltip.vue";
+import MapTooltip, { type MapTooltipDetail } from "@/components/map-tooltip.vue";
 import { hexagonRadius, type MapMode } from "@/utils/map-mode";
 
 const regions = regionsJson as GeoJSON.FeatureCollection<GeoJSON.Polygon>;
@@ -36,18 +37,29 @@ interface MapDataType {
 	fillId?: string;
 	outlineId?: string;
 	entries?: Array<LocatedEntry>;
+	details?: Array<MapTooltipDetail>;
+}
+
+interface MapLink {
+	id: string;
+	source: [number, number];
+	target: [number, number];
+	color: string;
 }
 
 interface MapProps {
 	data: Array<MapDataType>;
 	colors: Record<string, string>;
+	links?: Array<MapLink>;
 	controls?: boolean;
 	highlight?:
 		| {
 				fill: Set<string>;
-				outline: Set<string>;
-				fillColor: string | undefined;
-				outlineColor: string | undefined;
+				/** None if left out, so all outlines fade. */
+				outline?: Set<string>;
+				links?: Set<string>;
+				fillColor?: string;
+				outlineColor?: string;
 		  }
 		| undefined;
 }
@@ -78,6 +90,7 @@ interface TooltipState {
 	variants?: Array<string>;
 	entry?: LocatedEntry;
 	entries?: Array<LocatedEntry>;
+	details?: Array<MapTooltipDetail>;
 }
 const tooltip = ref<TooltipState | null>(null);
 
@@ -107,6 +120,7 @@ function fittedViewState() {
 const { getRegionColor, DEFAULT_REGION_COLOR } = useColorStore();
 
 const FADED_ALPHA = 20;
+const NO_IDS = new Set<string>();
 
 function highlightColor(
 	color: string,
@@ -137,7 +151,7 @@ function createScatterplotLayer(minimal = false) {
 				? highlightColor(
 						d.properties.outlineColor,
 						d.properties.outlineId,
-						props.highlight?.outline,
+						props.highlight && (props.highlight.outline ?? NO_IDS),
 						props.highlight?.outlineColor,
 					)
 				: [255, 255, 255, props.highlight ? FADED_ALPHA : 200],
@@ -153,6 +167,26 @@ function createScatterplotLayer(minimal = false) {
 		radiusMaxPixels: Math.max(8, (3 * points.value.length) / 1000),
 		radiusMinPixels: minimal ? 0 : Math.max(3, points.value.length / 1000),
 		stroked: !minimal,
+	});
+}
+
+const LINK_ALPHA = 90;
+
+function createLinkLayer() {
+	if (!props.links) return null;
+	return new LineLayer<MapLink>({
+		id: "LinkLayer",
+		data: props.links,
+		getSourcePosition: (d) => d.source,
+		getTargetPosition: (d) => d.target,
+		getColor: (d) => {
+			const highlighted = props.highlight?.links;
+			if (!highlighted) return hexToRgb(d.color, LINK_ALPHA);
+			return hexToRgb(d.color, highlighted.has(d.id) ? 220 : FADED_ALPHA / 2);
+		},
+		getWidth: 1,
+		widthUnits: "pixels",
+		updateTriggers: { getColor: props.highlight },
 	});
 }
 
@@ -362,7 +396,7 @@ function createLayers() {
 	const overlayLayers = createOverlayLayers();
 	switch (mapMode.value) {
 		case "point":
-			return [...overlayLayers, createScatterplotLayer()];
+			return [...overlayLayers, createLinkLayer(), createScatterplotLayer()];
 		case "hexagon":
 			return [createMaskLayer(), ...overlayLayers, createHexagonLayer()];
 		case "voronoi":
@@ -439,6 +473,7 @@ onMounted(() => {
 					y,
 					entry: object.properties,
 					entries: object.properties.entries,
+					details: object.properties.details,
 				};
 			}
 		},
@@ -458,7 +493,7 @@ onMounted(() => {
 });
 
 watch(
-	() => [props.data, props.highlight, radius.value, activeLayer.value, mapMode.value],
+	() => [props.data, props.links, props.highlight, radius.value, activeLayer.value, mapMode.value],
 	() => {
 		deck?.setProps({ layers: createLayers() });
 	},
@@ -610,6 +645,7 @@ const layerItems = computed(() =>
 		<MapTooltip
 			v-if="tooltip"
 			class="absolute z-30 pointer-events-none max-w-xs -translate-x-1/2 -translate-y-[calc(100%+12px)]"
+			:details="tooltip.details"
 			:entries="tooltip.entries"
 			:entry="tooltip.entry"
 			:style="{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }"

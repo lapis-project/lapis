@@ -20,6 +20,19 @@ const { allQuestions, uniqueVariants } = useMapData(
 	activeVariants,
 );
 
+const { isIgnored, withoutNonAnswers } = useNonAnswers();
+const selectableVariants = computed(() =>
+	uniqueVariants.value.filter(({ value }) => !isIgnored(value)),
+);
+const selectedVariants = computed({
+	get() {
+		return withoutNonAnswers(activeVariants.value);
+	},
+	set(variants) {
+		activeVariants.value = variants;
+	},
+});
+
 const mappedQuestions = computed(() => {
 	return allQuestions.value.map((q) => ({ label: q, value: q }));
 });
@@ -69,10 +82,10 @@ const mappedQuestions = computed(() => {
 					</UTooltip>
 				</div>
 				<USelectMenu
-					v-model="activeVariants"
+					v-model="selectedVariants"
 					class="w-full"
 					data-testid="variants"
-					:items="uniqueVariants"
+					:items="selectableVariants"
 					multiple
 					:placeholder="
 						t('Combobox.button', { placeholder: t('MapsPage.selection.variants.placeholder') })

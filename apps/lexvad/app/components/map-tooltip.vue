@@ -1,5 +1,12 @@
 <script setup lang="ts">
+export interface MapTooltipDetail {
+	label: string;
+	value: string;
+}
+
 interface MapTooltipProps {
+	/** Shown instead of the answers. */
+	details?: Array<MapTooltipDetail>;
 	entry?: LocatedEntry;
 	entries?: Array<LocatedEntry>;
 }
@@ -22,7 +29,12 @@ const multipleEntries = computed(() => (props.entry?.Variante?.split(";")?.lengt
 		</template>
 
 		<div class="grid grid-cols-[auto_1fr] gap-x-2 text-xs" :class="{ 'gap-y-1': multipleEntries }">
-			<template v-for="(item, index) in shown" :key="index">
+			<template v-for="detail in details" :key="detail.label">
+				<span class="text-muted">{{ detail.label }}: </span>
+				<span class="text-xs">{{ detail.value }}</span>
+			</template>
+
+			<template v-for="(item, index) in details ? [] : shown" :key="index">
 				<template v-if="entries">
 					<span class="text-muted" :class="{ 'mt-1': index > 0 }"
 						>{{ t("MapsPage.sidebar.variable") }}:

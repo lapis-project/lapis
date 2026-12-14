@@ -26,12 +26,6 @@
 			}
 		}
 	},
-	"AnalyticsPage": {
-		"meta": {
-			"title": "Analytics"
-		},
-		"title": "Analytics"
-	},
 	"AppHeader": {
 		"links": {
 			"about": "About the project",

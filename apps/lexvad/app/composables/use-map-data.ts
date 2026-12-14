@@ -1,7 +1,6 @@
 import { getPercentagesByKey } from "#layers/ui/app/utils/variant-percentages";
+import { isSpecialLexeme } from "@/utils/dataset";
 import type { MapQueryState } from "@/utils/map-query";
-
-const SPECIAL_LEXEMES = ["Sonstige", "Irrelevant", "keine Angabe", "ohne Angabe"];
 
 export function useMapData(
 	mapId: string,
@@ -62,7 +61,7 @@ export function useMapData(
 					color: getColorForGroup(toValue(datasetId), toValue(question), group),
 					stroke: "#fff",
 					count,
-					italic: !SPECIAL_LEXEMES.includes(groupDisplayLabel(group)),
+					italic: !isSpecialLexeme(groupDisplayLabel(group)),
 					percentage: percentages.get(group.id) ?? "0",
 				};
 			})

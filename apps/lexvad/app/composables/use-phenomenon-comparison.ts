@@ -46,25 +46,26 @@ export function usePhenomenonComparison(
 		() => toValue(right).datasetId,
 	);
 
+	function entryGroups(side: ComparisonSide, filter: typeof filterLeft) {
+		const ids = byVariant(side.groups, (group) => group.id);
+		return filter(
+			side.question,
+			side.groups.flatMap((group) => group.variants),
+		).map((entry) => ({
+			entry,
+			groups: new Set(entry.variants.map((variant) => ids[variant] ?? variant)),
+		}));
+	}
+
 	function groupedEntries(
 		side: ComparisonSide,
 		filter: typeof filterLeft,
 		mode: ComparisonMatchMode,
 	): Array<MatchedEntry> {
-		const ids = byVariant(side.groups, (group) => group.id);
-		return filter(
-			side.question,
-			side.groups.flatMap((group) => group.variants),
-		).flatMap((entry) => {
+		return entryGroups(side, filter).flatMap(({ entry, groups }) => {
 			const key = matchKey(entry, mode);
 			if (key === undefined) return [];
-			return [
-				{
-					id: entryId(entry, side.datasetId),
-					key,
-					groups: new Set(entry.variants.map((variant) => ids[variant] ?? variant)),
-				},
-			];
+			return [{ id: entryId(entry, side.datasetId), key, groups }];
 		});
 	}
 
@@ -108,6 +109,25 @@ export function usePhenomenonComparison(
 		entriesInFlow(leftEntries.value, rightEntries.value, pairs.value),
 	);
 
+	function variantCountsOf(side: ComparisonSide, filter: typeof filterLeft) {
+		const nodes = flowNodes(side);
+		const variants = byGroup(side.groups, (group) => group.variants);
+		const counts = new Map<string, number>();
+		entryGroups(side, filter).forEach(({ groups }) => {
+			groups.forEach((group) => {
+				if (group in nodes) counts.set(group, (counts.get(group) ?? 0) + 1);
+			});
+		});
+		return [...counts]
+			.map(([id, count]) => ({ ...nodes[id]!, variants: variants[id] ?? [], count }))
+			.toSorted((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+	}
+
+	const variantCounts = computed(() => ({
+		left: variantCountsOf(toValue(left), filterLeft),
+		right: variantCountsOf(toValue(right), filterRight),
+	}));
+
 	const association = computed(() => variantFlowAssociation(flowCounts.value));
 
 	function flowHighlight(source: string | undefined, target: string | undefined) {
@@ -126,5 +146,12 @@ export function usePhenomenonComparison(
 		};
 	}
 
-	return { association, entryOverlap, flowHighlight, matchedEntries, variantFlowData };
+	return {
+		association,
+		entryOverlap,
+		flowHighlight,
+		matchedEntries,
+		variantCounts,
+		variantFlowData,
+	};
 }

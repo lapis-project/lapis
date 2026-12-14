@@ -412,11 +412,14 @@ jobs:
             --arg run_backend "$RUN_BACKEND" \
             --arg run_lexat_e2e "$RUN_LEXAT_E2E" \
             --arg run_corpus_e2e "$RUN_CORPUS_E2E" '
+            def matches_schedule($run):
+              ($run == "true" and .result == "success") or
+              ($run == "false" and .result == "skipped");
+
             .changes.result == "success" and
             .quality.result == "success" and
             (.apps.result == "success" or ($backend_only == "true" and .apps.result == "skipped")) and
-            (if $run_backend == "true" then ."backend-tests".result == "success" else ."backend-tests".result == "skipped" end) and
-            (if $run_lexat_e2e == "true" then ."lexat-e2e".result == "success" else ."lexat-e2e".result == "skipped" end) and
-            (if $run_corpus_e2e == "true" then ."corpus-e2e".result == "success" else ."corpus-e2e".result == "skipped" end) and
-            (."backend-tests".result == "success" or ."lexat-e2e".result == "success" or ."corpus-e2e".result == "success")
+            (."backend-tests" | matches_schedule($run_backend)) and
+            (."lexat-e2e" | matches_schedule($run_lexat_e2e)) and
+            (."corpus-e2e" | matches_schedule($run_corpus_e2e))
           '

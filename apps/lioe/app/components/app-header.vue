@@ -23,7 +23,7 @@ const items = computed<Array<NavigationMenuItem>>(() => [
 		<template #left>
 			<LapisBrandWrapper class="hidden lg:block">
 				<ULink raw to="/">
-					<LazySvgoLioe class="h-10" />
+					<LazySvgoLioeOld class="h-16" />
 				</ULink>
 			</LapisBrandWrapper>
 		</template>

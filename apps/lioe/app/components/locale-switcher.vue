@@ -9,15 +9,15 @@ const handleLocaleChange = (value: string) => {
 </script>
 
 <template>
-	<ULocaleSelect
-		:locales="[de, en]"
+	<USelectMenu
+		:items="[de, en]"
+		label-key="name"
+		value-key="code"
+		:search-input="false"
 		:model-value="locale"
 		name="Sprache"
 		size="xl"
-		:ui="{
-			leading: 'hidden',
-			base: 'pl-4 w-32',
-		}"
+		:ui="{ base: 'pl-4 w-32' }"
 		@update:model-value="handleLocaleChange($event)"
 	/>
 </template>

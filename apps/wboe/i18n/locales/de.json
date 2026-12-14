@@ -163,6 +163,8 @@
 		"title": "Seite nicht gefunden"
 	},
 	"LandingPage": {
-		"title": "Wörterbuch der bairischen Mundarten in Österreich (WBÖ)"
+		"title": "Wörterbuch der bairischen Mundarten in Österreich (WBÖ)",
+		"word-cloud-title": "Wörter im WBÖ entdecken",
+		"word-cloud-count": "{count} WBÖ-Artikel"
 	}
 }

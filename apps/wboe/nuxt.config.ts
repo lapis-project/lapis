@@ -114,6 +114,7 @@ export default defineNuxtConfig({
 		dbCollectionsBaseUrl: "",
 		dbElasticBaseUrl: "",
 		dbUseMock: false,
+		wboeArticlesApiUrl: "",
 		public: {
 			appBaseUrl: process.env.NUXT_PUBLIC_APP_BASE_URL,
 			bots: process.env.NUXT_PUBLIC_BOTS,

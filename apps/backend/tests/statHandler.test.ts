@@ -11,6 +11,7 @@ const requestCorpusTokenCount =
 	vi.fn<
 		(_options?: { subcorpus?: string; timeoutMs?: number }) => Promise<CorpusTokenCountResult>
 	>();
+const getTotalAudioDuration = vi.fn<() => Promise<number | null>>();
 
 vi.mock("@/db/statRepository.ts", () => ({
 	getAgeBuckets,
@@ -20,6 +21,10 @@ vi.mock("@/db/statRepository.ts", () => ({
 
 vi.mock("@/search/corpusInfo.ts", () => ({
 	requestCorpusTokenCount,
+}));
+
+vi.mock("@/service/audioService.ts", () => ({
+	getTotalAudioDuration,
 }));
 
 const { default: statistics } = await import("@/handler/statHandler.ts");
@@ -58,6 +63,7 @@ describe("Statistics Handler", () => {
 			unknown: 0,
 		});
 		requestCorpusTokenCount.mockResolvedValue({ data: null, error: null });
+		getTotalAudioDuration.mockResolvedValue(null);
 	});
 
 	it("defaults to LexAT (projectId=1) and default age buckets without calling NoSketch", async () => {
@@ -71,15 +77,17 @@ describe("Statistics Handler", () => {
 			},
 			age_unknown: 0,
 			tokens: null,
+			audio_duration: null,
 			...makeStatData(),
 		});
 		expect(getProjectById).toHaveBeenCalledWith(1);
 		expect(getAllStatData).toHaveBeenCalledWith(1);
 		expect(getAgeBuckets).toHaveBeenCalledWith(1, [30, 50, 100]);
 		expect(requestCorpusTokenCount).not.toHaveBeenCalled();
+		expect(getTotalAudioDuration).not.toHaveBeenCalled();
 	});
 
-	it("returns DiÖ statistics with NoSketch corpus token count and unknown ages", async () => {
+	it("returns DiÖ statistics with NoSketch corpus token count, audio duration, and unknown ages", async () => {
 		const dioeData = makeStatData({
 			gender: [
 				{ gender: "männlich", total: 164 },
@@ -103,6 +111,7 @@ describe("Statistics Handler", () => {
 			unknown: 34,
 		});
 		requestCorpusTokenCount.mockResolvedValue({ data: 2_450_000, error: null });
+		getTotalAudioDuration.mockResolvedValue(535_395.059);
 
 		const res = await statistics.request("/?projectId=2");
 		expect(res.status).toBe(200);
@@ -114,12 +123,14 @@ describe("Statistics Handler", () => {
 			},
 			age_unknown: 34,
 			tokens: 2_450_000,
+			audio_duration: 535_395.059,
 			...dioeData,
 		});
 		expect(requestCorpusTokenCount).toHaveBeenCalledWith();
+		expect(getTotalAudioDuration).toHaveBeenCalledTimes(1);
 	});
 
-	it("queries NoSketch subcorpus token counts for DiÖ subprojects", async () => {
+	it("queries NoSketch subcorpus token counts for DiÖ subprojects without scanning AUDIO_DIR", async () => {
 		const pp03Data = makeStatData({
 			gender: [
 				{ gender: "männlich", total: 164 },
@@ -144,10 +155,12 @@ describe("Statistics Handler", () => {
 		expect(res.status).toBe(200);
 		expect(await res.json()).toMatchObject({
 			tokens: 810_000,
+			audio_duration: null,
 			inf: [{ total: 392 }],
 			survey: [{ total: 10 }],
 		});
 		expect(requestCorpusTokenCount).toHaveBeenCalledWith({ subcorpus: "PP03" });
+		expect(getTotalAudioDuration).not.toHaveBeenCalled();
 	});
 
 	it("handles empty DiÖ subprojects cleanly with zero counts and empty arrays", async () => {
@@ -174,9 +187,11 @@ describe("Statistics Handler", () => {
 			age: { bucket_0_30: 0, bucket_30_50: 0, bucket_50_100: 0 },
 			age_unknown: 0,
 			tokens: null,
+			audio_duration: null,
 			...emptyData,
 		});
 		expect(requestCorpusTokenCount).toHaveBeenCalledWith({ subcorpus: "PP02" });
+		expect(getTotalAudioDuration).not.toHaveBeenCalled();
 	});
 
 	it("degrades gracefully with tokens=null when NoSketch Engine fails", async () => {

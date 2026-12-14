@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
 
+import { getDbScanIdentifiers } from "~/utils/db-scan";
+
 const props = defineProps<{ facs: string; lemma: string }>();
 const open = defineModel<boolean>("open", { required: true });
 const { t } = useI18n();
@@ -8,23 +10,7 @@ const config = useRuntimeConfig();
 const pickerLabelId = useId();
 
 const imageService = computed(() => config.public.dbImageBaseUrl.replace(/\/+$/u, ""));
-const identifiers = computed(() => [
-	...new Set(
-		props.facs
-			.trim()
-			.split(/\s+/u)
-			.flatMap((token) => {
-				try {
-					const segments = decodeURIComponent(token).replace(/^\/+/u, "").split("/");
-					if (segments.some((segment) => !segment || segment === "." || segment === ".."))
-						return [];
-					return segments.map(encodeURIComponent).join("/");
-				} catch {
-					return [];
-				}
-			}),
-	),
-]);
+const identifiers = computed(() => getDbScanIdentifiers(props.facs, imageService.value));
 
 const selected = ref(0);
 const image = useTemplateRef<HTMLImageElement>("scan-image");

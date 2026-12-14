@@ -4,8 +4,11 @@ import { Menu, XIcon } from "@lucide/vue";
 import type { NuxtLinkProps } from "#app";
 
 const t = useTranslations();
-
+const localePath = useLocalePath();
 const drawerOpen = ref<boolean>(false);
+const route = useRoute();
+
+const isHome = computed(() => route.path === localePath("/"));
 
 const links = computed(() => {
 	// TODO add i18n messages when navigation is fixated
@@ -24,7 +27,7 @@ const mobileLinks = computed(() => {
 </script>
 
 <template>
-	<header class="fixed absolute top-0 left-0 right-0 z-50 backdrop-blur-md">
+	<header class="fixed top-0 left-0 right-0 z-50" :class="isHome ? 'absolute' : 'relative'">
 		<div class="container flex h-16 items-center justify-between gap-4 my-4 text-primary">
 			<Drawer v-model:open="drawerOpen">
 				<DrawerTrigger class="lg:hidden">

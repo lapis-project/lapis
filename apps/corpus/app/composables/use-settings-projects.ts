@@ -22,7 +22,7 @@ export function useSettingsProjectsFilter() {
 			// oxlint-disable-next-line eslint/no-console -- Useful development output
 			console.log("backend filter", data.value);
 
-			response.value = data.value as APIFilter;
+			response.value = data.value;
 			status.value = "success";
 		} catch (err) {
 			console.error(err);

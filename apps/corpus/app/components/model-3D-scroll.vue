@@ -11,10 +11,15 @@ const { $initLenis } = useNuxtApp();
 
 let targetProgress = 0;
 let currentProgress = 0;
+let corporaTarget = 0;
+let corporaProgress = 0;
+let scrollY = 0;
 
 let lenis: ReturnType<typeof $initLenis> | null = null;
 
 const onLenisScroll = (event: any) => {
+	scrollY = event.scroll;
+
 	const statistics = document.querySelector("#statistics");
 
 	if (!statistics) return;
@@ -23,6 +28,21 @@ const onLenisScroll = (event: any) => {
 
 	const startScroll = 0;
 	const endScroll = statisticsTop;
+
+	const corpora = document.querySelector("#corpora");
+
+	if (!corpora) return;
+
+	const corporaTop = corpora.getBoundingClientRect().top + event.scroll;
+
+	const corporaStart = corporaTop - window.innerHeight * 1.5;
+	const corporaEnd = corporaTop - window.innerHeight * 0.3;
+
+	corporaTarget = THREE.MathUtils.clamp(
+		(event.scroll - corporaStart) / (corporaEnd - corporaStart),
+		0,
+		1,
+	);
 
 	targetProgress = THREE.MathUtils.clamp(
 		(event.scroll - startScroll) / (endScroll - startScroll),
@@ -234,9 +254,9 @@ onMounted(() => {
 		tail: "left",
 	});
 
-	bubble1.position.set(-0.9 + offsetX, 0.8, 0);
+	bubble1.position.set(-0.9 + offsetX, 1.3, 0);
 	bubble2.position.set(1.7 + offsetX, -0.3, 0.2);
-	bubble3.position.set(-1.0 + offsetX, -1.7, -0.1);
+	bubble3.position.set(-1.0 + offsetX, -1.7, 0.6);
 
 	// Scale bubbles
 	bubble1.scale.setScalar(1.3);
@@ -252,7 +272,7 @@ onMounted(() => {
 	bubble3.rotation.z = 0.04;
 	bubble3.rotation.y = -0.08;
 
-	scene.add(bubble1, bubble2, bubble3);
+	scene.add(bubble3, bubble2, bubble1);
 
 	addWaveform(bubble1, 17);
 	addWaveform(bubble2, 13);
@@ -281,7 +301,6 @@ onMounted(() => {
 	renderer.toneMappingExposure = 1.2;
 
 	function animateBubbles(time: number, delta: number) {
-		// Smoothly follow scroll progress
 		currentProgress = THREE.MathUtils.damp(currentProgress, targetProgress, 5, delta);
 
 		const transition = THREE.MathUtils.clamp(currentProgress, 0, 1);
@@ -292,6 +311,8 @@ onMounted(() => {
 		bubble1.scale.setScalar(1.3 * (1 - eased));
 
 		bubble1.position.x = THREE.MathUtils.lerp(bubble1Start.x, bubble1Start.x - 4, eased);
+
+		bubble1.position.y = THREE.MathUtils.lerp(bubble1Start.y, bubble1Start.y + 3, eased);
 
 		// Bubble 2 disappears
 		bubble2.scale.setScalar(1.3 * (1 - eased));
@@ -309,13 +330,35 @@ onMounted(() => {
 		const scale = THREE.MathUtils.lerp(1.3, 2.5, eased);
 		bubble3.scale.setScalar(scale);
 
+		// Fade waveform during the spin
+		waveformMaterial.opacity = 1 - THREE.MathUtils.smoothstep(corporaProgress, 0.35, 0.65);
+
 		// Float after reaching the center
 		const floatAmount = THREE.MathUtils.smoothstep(currentProgress, 0.65, 0.85);
 
 		bubble3.position.x = basePosition.x;
 		bubble3.position.y = basePosition.y + Math.sin(time * 1.5) * 0.12 * floatAmount;
 		bubble3.position.z = basePosition.z;
+
+		// Corpora animation
+		corporaProgress = THREE.MathUtils.damp(corporaProgress, corporaTarget, 5, delta);
+		const rotation = THREE.MathUtils.smoothstep(corporaProgress, 0, 1);
+
+		bubble3.rotation.y = -0.08 + rotation * Math.PI;
+
+		const movement = THREE.MathUtils.smoothstep(corporaProgress, 0.6, 1);
+		const statsPosition = bubble3.position.clone();
+		const statsScale = bubble3.scale.x;
+
+		// Move relative to the existing center position
+		bubble3.position.x = statsPosition.x + 3 * movement;
+		bubble3.position.y = statsPosition.y + 2.5 * movement;
+
+		// Scale relative to the existing statistics scale
+		const finalScale = THREE.MathUtils.lerp(statsScale, 3, movement);
+		bubble3.scale.setScalar(finalScale);
 	}
+
 	/** Animate */
 	const clock = new THREE.Clock();
 	const tick = () => {

@@ -12,10 +12,15 @@ export default defineNuxtPlugin(() => {
 
 				lenis = new Lenis({
 					autoRaf: true,
+
+					orientation: "vertical",
+					gestureOrientation: "vertical",
+
 					duration: 1.2,
 					smoothWheel: true,
 					wheelMultiplier: 1,
 					touchMultiplier: 2,
+
 					anchors: true,
 					allowNestedScroll: "smooth",
 				});

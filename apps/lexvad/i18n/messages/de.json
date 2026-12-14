@@ -5,6 +5,7 @@
 		}
 	},
 	"AnalyticsLayout": {
+		"settings": "Einstellungen",
 		"ignore-non-answers": {
 			"description": "z. B. Sonstige, Irrelevant, keine Angabe",
 			"label": "Nicht-Antworten ignorieren"
@@ -68,6 +69,7 @@
 		"match-by-location": "Ort",
 		"pair-answers-by": "Antworten zuordnen nach",
 		"variant-flow": "Variantenfluss",
+		"swap": "Phänomene tauschen",
 		"share-of-source-flow": "{share} des Flusses von {source}",
 		"joint-map": "Gemeinsame Karte",
 		"fill": "Füllung: {phenomenon}",
@@ -314,7 +316,7 @@
 		"pilot-note": "Die simulierten Kopien der Pilotdaten bleiben unberücksichtigt, da ihre Antworten mit denen des ursprünglichen Fragebogens übereinstimmen.",
 		"questionnaire": "Fragebogen",
 		"questionnaires": "Fragebögen",
-		"statistics-description": "Die Übereinstimmung zweier Fragebögen ist der Anteil der verglichenen Phänomene mit gemeinsamer Antwort: gemeinsame Antworten ÷ verglichene Phänomene. Verglichen werden alle Phänomene, die in beiden Fragebögen beantwortet wurden; Paare mit weniger solchen Phänomenen als eingestellt (anfangs die Hälfte des vollständigsten Fragebogens) gelten als nicht vergleichbar. Sind mehrere Varianten angegeben, reicht eine übereinstimmende. Auf der Karte gebildete Variantengruppen gelten als eine Antwort. Ob Angaben wie Sonstige, Irrelevant oder keine Angabe als Antworten zählen, lässt sich in der Seitenleiste einstellen.\nEine Verbindung entsteht ab der eingestellten Übereinstimmung. Einstellbar sind vorkommende Werte; dargestellt werden höchstens die {max} ähnlichsten Verbindungen. Im Netzwerk rücken Fragebögen mit mehr gemeinsamen Antworten näher zusammen; die Position hat sonst keine Bedeutung. Die mittlere Übereinstimmung bezieht sich auf alle vergleichbaren Paare, unabhängig von der eingestellten Übereinstimmung.\n",
+		"statistics-description": "Die Übereinstimmung zweier Fragebögen ist der Anteil der verglichenen Phänomene mit gemeinsamer Antwort: gemeinsame Antworten ÷ verglichene Phänomene. Verglichen werden alle Phänomene, die in beiden Fragebögen beantwortet wurden; Paare mit weniger solchen Phänomenen als eingestellt (anfangs die Hälfte des vollständigsten Fragebogens) gelten als nicht vergleichbar. Sind mehrere Varianten angegeben, reicht eine übereinstimmende. Auf der Karte gebildete Variantengruppen gelten als eine Antwort. Ob Angaben wie Sonstige, Irrelevant oder keine Angabe als Antworten zählen, lässt sich in der Seitenleiste einstellen.\nEine Verbindung entsteht ab der eingestellten Übereinstimmung. Einstellbar sind vorkommende Werte; dargestellt werden höchstens die {max} ähnlichsten Verbindungen. Im Netzwerk rücken Fragebögen mit mehr gemeinsamen Antworten näher zusammen; die Position hat sonst keine Bedeutung. Die mittlere Übereinstimmung bezieht sich auf alle vergleichbaren Paare, unabhängig von der eingestellten Übereinstimmung.",
 		"truncated": "Dargestellt werden nur die {shown} ähnlichsten von {total} Verbindungen.",
 		"unlinked": "{n} ohne Verbindung"
 	},

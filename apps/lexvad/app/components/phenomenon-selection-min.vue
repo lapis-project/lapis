@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { InfoIcon } from "@lucide/vue";
 const props = defineProps<{
 	mapId: string;
 }>();
@@ -33,6 +32,9 @@ const selectedVariants = computed({
 	},
 });
 
+const questionId = useId();
+const variantsId = useId();
+
 const mappedQuestions = computed(() => {
 	return allQuestions.value.map((q) => ({ label: q, value: q }));
 });
@@ -45,15 +47,14 @@ const mappedQuestions = computed(() => {
 			:map-id="mapId"
 		></DatasetSwitcher>
 		<div class="flex max-w-full flex-wrap items-end gap-5">
-			<div id="phenomenon" class="min-w-48 flex-1">
+			<div class="min-w-48 flex-1">
 				<div class="mb-1 ml-1 flex gap-1 text-sm font-semibold text-muted-foreground">
-					{{ t("MapsPage.selection.variable.title") }}
-					<UTooltip :content="{ side: 'top' }" :text="t('MapsPage.selection.variable.tooltip')">
-						<InfoIcon class="size-4"></InfoIcon>
-					</UTooltip>
+					<label :for="questionId">{{ t("MapsPage.selection.variable.title") }}</label>
+					<InfoTooltip :text="t('MapsPage.selection.variable.tooltip')"></InfoTooltip>
 				</div>
 				<USelectMenu
 					v-if="mappedQuestions?.length"
+					:id="questionId"
 					v-model="activeQuestion"
 					class="w-full"
 					data-testid="questions"
@@ -74,14 +75,13 @@ const mappedQuestions = computed(() => {
 					</template>
 				</USelectMenu>
 			</div>
-			<div id="variant" class="min-w-48 flex-1">
+			<div class="min-w-48 flex-1">
 				<div class="mb-1 ml-1 flex gap-1 text-sm font-semibold text-muted-foreground">
-					{{ t("MapsPage.selection.variants.title") }}
-					<UTooltip :content="{ side: 'top' }" :text="t('MapsPage.selection.variants.tooltip')">
-						<InfoIcon class="size-4"></InfoIcon>
-					</UTooltip>
+					<label :for="variantsId">{{ t("MapsPage.selection.variants.title") }}</label>
+					<InfoTooltip :text="t('MapsPage.selection.variants.tooltip')"></InfoTooltip>
 				</div>
 				<USelectMenu
+					:id="variantsId"
 					v-model="selectedVariants"
 					class="w-full"
 					data-testid="variants"

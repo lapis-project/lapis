@@ -225,6 +225,16 @@ watch([questionnaires, links, hideUnlinked], () => {
 	hovered.value = null;
 });
 
+const method = computed(() =>
+	[
+		t("Network.statistics-description", { max: formatNumber(MAX_LINKS, 0) }),
+		[
+			t("Network.groups-description"),
+			...(datasetId.value === PILOT_DATASET_ID ? [t("Network.pilot-note")] : []),
+		].join(" "),
+	].join("\n"),
+);
+
 const networkStats = computed(() => {
 	const { meanCommon, meanCompared, meanAgreement, pairs } = statistics.value;
 	return [
@@ -258,7 +268,11 @@ const networkStats = computed(() => {
 </script>
 
 <template>
-	<AnalyticsPanel :title="t('NetworkPage.title')" :description="t('NetworkPage.description')">
+	<AnalyticsPanel
+		:description="t('NetworkPage.description')"
+		:method="method"
+		:title="t('NetworkPage.title')"
+	>
 		<div class="container mx-auto min-w-0 flex flex-col px-4 gap-5">
 			<DatasetSwitcher
 				v-if="datasetStore.hasCustomDatasets"
@@ -275,7 +289,9 @@ const networkStats = computed(() => {
 			></UAlert>
 			<template v-else>
 				<div
+					:aria-label="t('AnalyticsLayout.settings')"
 					class="w-full bg-card p-3.5 rounded-lg border-border border flex flex-wrap items-center gap-4"
+					role="group"
 				>
 					<span id="min-agreement" class="text-sm font-semibold text-muted-foreground">{{
 						t("Network.questionnaire-agreement")
@@ -294,7 +310,7 @@ const networkStats = computed(() => {
 						t("Network.min-agreement-value", { value: formatAgreement(steps.steps[sliderStep]) })
 					}}</span>
 					<span class="text-muted-foreground text-xs">{{ t("Network.links", totalLinks) }}</span>
-					<div class="my-1 self-stretch border-l border-border" role="separator"></div>
+					<div aria-hidden="true" class="my-1 self-stretch border-l border-border"></div>
 					<span id="min-compared" class="text-sm font-semibold text-muted-foreground">{{
 						t("Network.min-compared")
 					}}</span>
@@ -311,7 +327,7 @@ const networkStats = computed(() => {
 					<span id="min-compared-value" class="text-sm">{{
 						t("Network.min-compared-value", { n: sliderMinCompared, total: overlap.max })
 					}}</span>
-					<div class="my-1 self-stretch border-l border-border" role="separator"></div>
+					<div aria-hidden="true" class="my-1 self-stretch border-l border-border"></div>
 					<USwitch
 						v-model="showLinksOnMap"
 						color="neutral"
@@ -338,22 +354,29 @@ const networkStats = computed(() => {
 					variant="subtle"
 				></UAlert>
 				<div class="lg:flex-row flex-col flex gap-5">
-					<div class="min-w-0 rounded-lg border p-5 w-full">
-						<div class="mb-1 text-sm font-semibold">{{ t("Network.network") }}</div>
+					<section aria-labelledby="network-heading" class="min-w-0 rounded-lg border p-5 w-full">
+						<h2 id="network-heading" class="mb-1 text-sm font-semibold">
+							{{ t("Network.network") }}
+						</h2>
 						<QuestionnaireNetworkCard
 							:links="networkLinks"
 							:nodes="networkNodes"
 							@hover="hovered = $event"
 						></QuestionnaireNetworkCard>
-					</div>
-					<div class="flex min-w-0 w-full flex-col rounded-lg p-5 border">
+					</section>
+					<section
+						aria-labelledby="network-map-heading"
+						class="flex min-w-0 w-full flex-col rounded-lg p-5 border"
+					>
 						<div class="flex justify-between gap-4">
-							<span class="text-sm font-semibold mb-3">{{ t("Network.map") }}</span>
-							<span class="text-muted-foreground text-xs self-end">
+							<h2 id="network-map-heading" class="text-sm font-semibold mb-3">
+								{{ t("Network.map") }}
+							</h2>
+							<p class="text-muted-foreground text-xs self-end">
 								{{ t("Network.color-legend") }}
 								<template v-if="!hideUnlinked">· {{ t("Network.color-legend-unlinked") }}</template>
 								<template v-if="positions.stacks > 0"> · {{ t("Network.spread-legend") }}</template>
-							</span>
+							</p>
 						</div>
 						<VisualisationContainer
 							v-slot="{ height, width }"
@@ -370,29 +393,20 @@ const networkStats = computed(() => {
 								></GeoMap>
 							</div>
 						</VisualisationContainer>
-					</div>
+					</section>
 				</div>
 			</template>
 		</div>
 
-		<template #statistics>
-			<div v-if="hasIds" class="flex flex-wrap justify-between relative gap-5">
+		<template v-if="hasIds" #statistics>
+			<dl class="flex flex-wrap justify-between relative gap-5">
 				<div v-for="stat in networkStats" :key="stat.label" class="rounded-lg p-3.5 flex-1">
-					<div class="text-muted-foreground text-xs">{{ stat.label }}</div>
-					<div class="font-semibold">{{ stat.value }}</div>
-					<div class="text-xs text-muted-foreground">{{ stat.detail }}</div>
+					<dt class="text-muted-foreground text-xs">{{ stat.label }}</dt>
+					<dd class="font-semibold">{{ stat.value }}</dd>
+					<dd class="text-xs text-muted-foreground">{{ stat.detail }}</dd>
 				</div>
-			</div>
-			<hr v-if="hasIds" class="my-2" />
-			<p class="text-sm/relaxed p-2 whitespace-pre-line max-w-[75ch]">
-				{{
-					t("Network.statistics-description", {
-						max: formatNumber(MAX_LINKS, 0),
-					})
-				}}
-				{{ t("Network.groups-description") }}
-				<template v-if="datasetId === PILOT_DATASET_ID">{{ t("Network.pilot-note") }}</template>
-			</p>
+			</dl>
+			<hr class="my-2" />
 		</template>
 	</AnalyticsPanel>
 </template>

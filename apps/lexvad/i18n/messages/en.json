@@ -5,6 +5,7 @@
 		}
 	},
 	"AnalyticsLayout": {
+		"settings": "Settings",
 		"ignore-non-answers": {
 			"description": "e.g. Sonstige, Irrelevant, keine Angabe",
 			"label": "Ignore non-answers"
@@ -68,6 +69,7 @@
 		"match-by-location": "Location",
 		"pair-answers-by": "Pair answers by",
 		"variant-flow": "Variant flow",
+		"swap": "Swap phenomena",
 		"share-of-source-flow": "{share} of the flow from {source}",
 		"joint-map": "Joint map",
 		"fill": "Fill: {phenomenon}",
@@ -314,7 +316,7 @@
 		"pilot-note": "The simulated copies in the pilot data are left out, as their answers are the same as those of the original questionnaire.",
 		"questionnaire": "Questionnaire",
 		"questionnaires": "Questionnaires",
-		"statistics-description": "The agreement between two questionnaires is the share of compared phenomena with a common answer: common answers ÷ compared phenomena. All phenomena answered in both questionnaires are compared; pairs with fewer such phenomena than chosen (initially half of the most complete questionnaire) do not count as comparable. If several variants are given, one match is enough. Variant groups made on the map count as one answer. Whether entries such as Sonstige, Irrelevant or keine Angabe count as answers can be set in the sidebar.\nA link is drawn from the chosen agreement upwards. Values that occur can be chosen; at most the {max} closest links are shown. In the network, questionnaires with more common answers move closer together; their position has no other meaning. The mean agreement covers all comparable pairs, whatever the chosen agreement.\n",
+		"statistics-description": "The agreement between two questionnaires is the share of compared phenomena with a common answer: common answers ÷ compared phenomena. All phenomena answered in both questionnaires are compared; pairs with fewer such phenomena than chosen (initially half of the most complete questionnaire) do not count as comparable. If several variants are given, one match is enough. Variant groups made on the map count as one answer. Whether entries such as Sonstige, Irrelevant or keine Angabe count as answers can be set in the sidebar.\nA link is drawn from the chosen agreement upwards. Values that occur can be chosen; at most the {max} closest links are shown. In the network, questionnaires with more common answers move closer together; their position has no other meaning. The mean agreement covers all comparable pairs, whatever the chosen agreement.",
 		"truncated": "Only the {shown} closest of {total} links are shown.",
 		"unlinked": "{n} without links"
 	},

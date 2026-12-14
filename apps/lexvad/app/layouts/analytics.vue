@@ -36,6 +36,7 @@ const links = computed(
 					</template>
 					<template #default="{ collapsed }">
 						<UNavigationMenu
+							:aria-label="t('AnalyticsLayout.sidebar-title')"
 							:collapsed="collapsed"
 							:items="links"
 							:ui="{

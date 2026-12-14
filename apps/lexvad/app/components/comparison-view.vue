@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { InfoIcon } from "@lucide/vue";
 import { refDebounced } from "@vueuse/core";
 
 import {
@@ -50,6 +49,7 @@ function comparisonSide(position: MapPosition) {
 const comparisonMatchMode = ref<ComparisonMatchMode>("location");
 const comparisonMatchRadius = ref<number>(locationMatchRadius.default);
 const debouncedMatchRadius = refDebounced(comparisonMatchRadius, 250);
+const radiusText = computed(() => `${(comparisonMatchRadius.value / 1000).toFixed(1)} km`);
 const idsAvailable = computed(() =>
 	positions.every(
 		(position) => datasetStore.datasetInfo(datasetStore.datasetForMap(position)).hasIds,
@@ -157,7 +157,11 @@ const comparisonStats = computed(() => {
 </script>
 
 <template>
-	<AnalyticsPanel :title="t('SankeyPage.title')" :description="t('SankeyPage.description')">
+	<AnalyticsPanel
+		:description="t('SankeyPage.description')"
+		:method="t('Comparison.statistics-description')"
+		:title="t('SankeyPage.title')"
+	>
 		<div class="container mx-auto min-w-0 flex flex-col px-4 gap-5">
 			<div class="flex gap-5 justify-center relative">
 				<div class="relative flex flex-1 flex-col gap-5">
@@ -169,7 +173,12 @@ const comparisonStats = computed(() => {
 					></PhenomenonSelectionMin>
 				</div>
 				<div class="my-auto">
-					<UButton icon="i-lucide-arrow-left-right" size="sm" @click="swapMaps"></UButton>
+					<UButton
+						:aria-label="t('Comparison.swap')"
+						icon="i-lucide-arrow-left-right"
+						size="sm"
+						@click="swapMaps"
+					></UButton>
 				</div>
 				<div class="relative flex flex-1 flex-col gap-5">
 					<PhenomenonSelectionMin
@@ -181,11 +190,16 @@ const comparisonStats = computed(() => {
 				</div>
 			</div>
 
-			<div class="w-full bg-card p-3.5 rounded-lg border-border border flex items-center gap-4">
-				<span class="text-muted-foreground text-sm font-semibold">{{
+			<div
+				:aria-label="t('AnalyticsLayout.settings')"
+				class="w-full bg-card p-3.5 rounded-lg border-border border flex items-center gap-4"
+				role="group"
+			>
+				<span id="pair-answers-by" class="text-muted-foreground text-sm font-semibold">{{
 					t("Comparison.pair-answers-by")
 				}}</span>
 				<UToggleGroup
+					aria-labelledby="pair-answers-by"
 					:items="comparisonMatchItems"
 					:model-value="comparisonMatchMode"
 					variant="outline"
@@ -195,12 +209,14 @@ const comparisonStats = computed(() => {
 					>{{ entryOverlap.common }} {{ t("Comparison.common-entries", 2) }}</span
 				>
 				<template v-if="comparisonMatchMode === 'location'">
-					<div class="my-1 self-stretch border-l border-border" role="separator"></div>
-					<span class="text-sm font-semibold text-muted-foreground">{{
+					<div aria-hidden="true" class="my-1 self-stretch border-l border-border"></div>
+					<span id="match-radius" class="text-sm font-semibold text-muted-foreground">{{
 						t("MapsPage.controls.radius")
 					}}</span>
 					<USlider
 						v-model="comparisonMatchRadius"
+						aria-labelledby="match-radius"
+						:aria-valuetext="radiusText"
 						class="w-36"
 						color="neutral"
 						:max="locationMatchRadius.max"
@@ -208,30 +224,36 @@ const comparisonStats = computed(() => {
 						size="xs"
 						:step="locationMatchRadius.step"
 					/>
-					<span class="mr-2 font-normal text-sm"
-						>{{ (comparisonMatchRadius / 1000).toFixed(1) }} km</span
-					>
+					<span aria-hidden="true" class="mr-2 font-normal text-sm">{{ radiusText }}</span>
 				</template>
 			</div>
 			<div class="lg:flex-row flex-col flex gap-5">
-				<div class="min-w-0 rounded-lg border p-5 w-full">
-					<div class="mb-1 text-sm font-semibold">
+				<section
+					aria-labelledby="variant-flow-heading"
+					class="min-w-0 rounded-lg border p-5 w-full"
+				>
+					<h2 id="variant-flow-heading" class="mb-1 text-sm font-semibold">
 						{{ t("Comparison.variant-flow") }}
-					</div>
+					</h2>
 					<VariantFlowCard
 						:data="variantFlowData"
 						:left="sidebars.left.question"
 						:right="sidebars.right.question"
 						@hover-flow="hoveredFlow = $event"
 					></VariantFlowCard>
-				</div>
-				<div class="flex min-w-0 w-full flex-col rounded-lg p-5 border">
+				</section>
+				<section
+					aria-labelledby="joint-map-heading"
+					class="flex min-w-0 w-full flex-col rounded-lg p-5 border"
+				>
 					<div class="flex justify-between">
-						<span class="text-sm font-semibold mb-3">{{ t("Comparison.joint-map") }}</span>
-						<span class="text-muted-foreground text-xs self-end"
-							>{{ t("Comparison.fill", { phenomenon: sidebars.left.question }) }} ·
-							{{ t("Comparison.outline", { phenomenon: sidebars.right.question }) }}</span
-						>
+						<h2 id="joint-map-heading" class="text-sm font-semibold mb-3">
+							{{ t("Comparison.joint-map") }}
+						</h2>
+						<p class="text-muted-foreground text-xs self-end">
+							{{ t("Comparison.fill", { phenomenon: sidebars.left.question }) }} ·
+							{{ t("Comparison.outline", { phenomenon: sidebars.right.question }) }}
+						</p>
 					</div>
 					<VisualisationContainer
 						v-slot="{ height, width }"
@@ -247,33 +269,22 @@ const comparisonStats = computed(() => {
 							></GeoMap>
 						</div>
 					</VisualisationContainer>
-				</div>
+				</section>
 			</div>
 		</div>
 
 		<template #statistics>
-			<div class="flex justify-between relative gap-5">
+			<dl class="flex justify-between relative gap-5">
 				<div v-for="stat in comparisonStats" :key="stat.label" class="rounded-lg p-3.5 flex-1">
-					<div class="text-muted-foreground text-xs">
+					<dt class="text-muted-foreground text-xs flex items-center gap-1">
 						{{ stat.label }}
-						<UTooltip
-							v-if="stat.tooltip"
-							:content="{ side: 'top' }"
-							:ui="{ content: 'h-auto max-w-72 py-1.5' }"
-							class="inline mb-1"
-						>
-							<InfoIcon :aria-label="stat.tooltip" class="size-4" tabindex="0"></InfoIcon>
-							<template #content>{{ stat.tooltip }}</template>
-						</UTooltip>
-					</div>
-					<div class="font-semibold">{{ stat.value }}</div>
-					<div class="text-xs text-muted-foreground">{{ stat.detail }}</div>
+						<InfoTooltip v-if="stat.tooltip" :text="stat.tooltip"></InfoTooltip>
+					</dt>
+					<dd class="font-semibold">{{ stat.value }}</dd>
+					<dd v-if="stat.detail" class="text-xs text-muted-foreground">{{ stat.detail }}</dd>
 				</div>
-			</div>
+			</dl>
 			<hr class="my-2" />
-			<p class="text-sm/relaxed p-2 whitespace-pre-line max-w-[75ch]">
-				{{ t("Comparison.statistics-description") }}
-			</p>
 		</template>
 	</AnalyticsPanel>
 </template>

@@ -9,7 +9,6 @@ import { getPercentagesByKey } from "#layers/ui/app/utils/variant-percentages";
 import type { SurveyResponse } from "@/types/feature-collection";
 import {
 	countGroups,
-	countRegions,
 	countRegisters,
 	type DistributionMode,
 	locatePoint,
@@ -21,6 +20,7 @@ const props = defineProps<{
 	activeQuestion: string;
 	activeVariants: Array<string>;
 	points: Array<SurveyResponse>;
+	regionalPoints: Array<SurveyResponse>;
 	colors: Record<string, string>;
 }>();
 const open = defineModel<boolean>("open", { default: false });
@@ -35,20 +35,22 @@ onMounted(() => {
 const regions = regionsJson.features as Array<Feature<Polygon | MultiPolygon>>;
 const states = statesJson.features as Array<Feature<Polygon | MultiPolygon>>;
 const locationCache = new Map<string, Partial<Record<DistributionMode, string>>>();
-const answers = computed(() =>
-	surveyAnswers(props.points, (point) => {
-		const key = `${point.lon},${point.lat}`;
-		let location = locationCache.get(key);
-		if (!location) {
-			location = {
-				region: locatePoint([point.lon, point.lat], regions, "Dialektregion_Name"),
-				bundesland: locatePoint([point.lon, point.lat], states, "name"),
-			};
-			locationCache.set(key, location);
-		}
-		return location;
-	}),
-);
+
+function locate(point: SurveyResponse) {
+	const key = `${point.lon},${point.lat}`;
+	let location = locationCache.get(key);
+	if (!location) {
+		location = {
+			region: locatePoint([point.lon, point.lat], regions, "Dialektregion_Name"),
+			bundesland: locatePoint([point.lon, point.lat], states, "name"),
+		};
+		locationCache.set(key, location);
+	}
+	return location;
+}
+
+const answers = computed(() => surveyAnswers(props.points, locate));
+const regionalAnswers = computed(() => surveyAnswers(props.regionalPoints, locate));
 
 const groupColors = computed(() =>
 	Object.fromEntries(
@@ -131,8 +133,8 @@ const notations = computed(
 );
 
 const distributionMode = ref<DistributionMode>("region");
-const distributionCounts = computed(() =>
-	countRegions(answers.value, selectedVariants.value, distributionMode.value),
+const regionalCounts = computed(() =>
+	regionalDistributions(regionalAnswers.value, distributionMode.value, groups.value),
 );
 const regionalRows = computed(() =>
 	regionalDistributions(answers.value, distributionMode.value, groups.value),
@@ -219,8 +221,9 @@ const tabItems = computed(() => [
 					<VariantDistributionCard
 						v-model:mode="distributionMode"
 						:color="groupColors[selectedGroupId] ?? '#777777'"
-						:counts="distributionCounts"
 						:format-count="(count) => t('MapsPage.sidebar.answers', count)"
+						:group-id="selectedGroupId"
+						:regional-counts="regionalCounts"
 					/>
 					<div class="rounded-lg p-3.5 border border-default">
 						<div class="uppercase font-semibold text-muted text-xs mb-2.5">

@@ -56,21 +56,24 @@ export function useQuestions(datasetId: MaybeRefOrGetter<string>) {
 		);
 	}
 
-	function getRegionsForVariant(
+	function getRegionalDistributions(
 		question: string,
-		variant: string | Array<string>,
 		key: "region" | "bundesland",
-	): Record<string, number> {
-		const matchingEntries = filterDataByQuestionAndVariant(question, variant);
-		const matchingRegions = matchingEntries
-			.map((entry) => entry[key])
-			.filter((r) => r !== undefined);
-		return Object.fromEntries(
-			[...new Set(matchingRegions)].map((entry) => [
-				entry,
-				matchingRegions.filter((e) => e === entry).length,
-			]),
-		);
+		groups: Array<VariantGroup>,
+	) {
+		const { countEntriesByGroup } = useVariantGroups();
+		const entriesByRegion = new Map<string, Array<{ variants: Array<string> }>>();
+		for (const entry of filterDataByQuestionAndVariant(question)) {
+			const region = entry[key];
+			if (region === undefined) continue;
+			const entries = entriesByRegion.get(region) ?? [];
+			entries.push(entry);
+			entriesByRegion.set(region, entries);
+		}
+		return Array.from(entriesByRegion, ([label, entries]) => ({
+			label,
+			counts: countEntriesByGroup(entries, groups),
+		}));
 	}
 
 	function countAnswersForGroups(question: string, groups: Array<VariantGroup>) {
@@ -115,7 +118,7 @@ export function useQuestions(datasetId: MaybeRefOrGetter<string>) {
 		countAnswersForQuestion,
 		countAnswersForGroups,
 		getNotationsForVariant,
-		getRegionsForVariant,
+		getRegionalDistributions,
 		getRegionalCooccurrencesForVariant,
 		getVariantsForRegion,
 		filterDataByQuestionAndVariant,

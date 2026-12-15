@@ -41,6 +41,28 @@ export const getPercentagesByKey = (counts: Record<string, number>) =>
 		]),
 	);
 
+export function getRegionalVariantDistribution(
+	regions: Array<{ label: string; counts: Record<string, number> }>,
+	groupId: string,
+) {
+	return regions
+		.flatMap(({ label, counts }) => {
+			const count = Object.hasOwn(counts, groupId) ? (counts[groupId] ?? 0) : 0;
+			if (count === 0) return [];
+
+			const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
+			return [
+				{
+					label,
+					count,
+					value: count / total,
+					percentage: getPercentagesByKey(counts).get(groupId) ?? "0",
+				},
+			];
+		})
+		.toSorted((a, b) => b.count - a.count);
+}
+
 // Utilizes largest remainder method https://www.polyas.com/election-glossary/hare-niemeyer
 export const processUniqueVariants = (
 	countedUniqueVariants: Map<string, number>,

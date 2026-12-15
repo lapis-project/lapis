@@ -4,10 +4,11 @@ import { useI18n } from "vue-i18n";
 
 import statesJson from "../assets/data/bundeslaender.json";
 import regionsJson from "../assets/data/dialektregionen-lexat21-optimized.geojson.json";
-import { getPercentagesByKey } from "../utils/variant-percentages";
+import { getRegionalVariantDistribution } from "../utils/variant-percentages";
 
 const props = defineProps<{
-	counts: Record<string, number>;
+	regionalCounts: Array<{ label: string; counts: Record<string, number> }>;
+	groupId: string;
 	color: string;
 	formatCount: (count: number) => string;
 }>();
@@ -21,18 +22,9 @@ const modeItems = computed(() => [
 	{ label: t("VariantDistributionCard.state"), value: "bundesland" as const },
 ]);
 
-const distribution = computed(() => {
-	const total = Object.values(props.counts).reduce((sum, count) => sum + count, 0);
-	const percentages = getPercentagesByKey(props.counts);
-	return Object.entries(props.counts)
-		.toSorted((a, b) => b[1] - a[1])
-		.map(([label, count]) => ({
-			label,
-			count,
-			value: total > 0 ? count / total : 0,
-			percentage: percentages.get(label) ?? "0",
-		}));
-});
+const distribution = computed(() =>
+	getRegionalVariantDistribution(props.regionalCounts, props.groupId),
+);
 const heatMapData = computed(() =>
 	Object.fromEntries(distribution.value.map((entry) => [entry.label, entry.value])),
 );

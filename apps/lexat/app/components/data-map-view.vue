@@ -276,26 +276,9 @@ const mappedColors = computed(() => {
 	return colorMap;
 });
 
-const filteredPoints = computed(() => {
-	let filteredPoints = points.value;
-	if (activeVariants.value.length && !activeVariants.value.includes("all")) {
-		filteredPoints = filteredPoints
-			.map((entry) => {
-				const filteredCoalesce = entry.informants // Make sure this is referring to 'coalesce'
-					.map((property) => {
-						const filteredAnswers = property.answers.filter((answer) =>
-							activeVariants.value.includes(answer.annotation),
-						);
-						return { ...property, answers: filteredAnswers };
-					})
-					.filter((property) => property.answers.length > 0);
-
-				return { ...entry, informants: filteredCoalesce }; // Properly assign the filtered coalesce here
-			})
-			.filter((entry) => entry.informants.length > 0); // Filter out entries with no remaining coalesce properties
-	}
-
-	filteredPoints = filteredPoints
+// Regional shares need all variants within the active age, register and location filters.
+const regionalPoints = computed(() => {
+	let visibleLocationPoints = points.value
 		.map((item) => {
 			const filteredProperties = item.informants.filter((prop) => {
 				if (isCustomDataset.value)
@@ -318,7 +301,6 @@ const filteredPoints = computed(() => {
 		})
 		.filter((item) => item.informants.length > 0);
 
-	let visibleLocationPoints = structuredClone(filteredPoints);
 	if (!showStateCapitals.value) {
 		visibleLocationPoints = visibleLocationPoints.filter(
 			(p) => !stateCapitalsList.includes(p.place_name),
@@ -336,6 +318,24 @@ const filteredPoints = computed(() => {
 		);
 	}
 	return visibleLocationPoints;
+});
+
+const filteredPoints = computed(() => {
+	const selected = activeVariants.value;
+	if (!selected.length || selected.includes("all")) return structuredClone(regionalPoints.value);
+
+	const visible = regionalPoints.value
+		.map((point) => ({
+			...point,
+			informants: point.informants
+				.map((informant) => ({
+					...informant,
+					answers: informant.answers.filter((answer) => selected.includes(answer.annotation)),
+				}))
+				.filter((informant) => informant.answers.length > 0),
+		}))
+		.filter((point) => point.informants.length > 0);
+	return structuredClone(visible);
 });
 
 // const dataPoints = computed(() => {
@@ -1621,6 +1621,7 @@ watch(
 			:active-question="activeQuestion?.label ?? ''"
 			:active-variants="activeVariants"
 			:points="filteredPoints"
+			:regional-points="regionalPoints"
 			:colors="mappedColors"
 		/>
 	</div>

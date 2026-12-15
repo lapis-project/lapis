@@ -9,6 +9,11 @@ const props = defineProps<{
 	defaultFillColor?: string;
 }>();
 
+function fillOpacity(share: number) {
+	if (share < 0.01) return 0;
+	return Math.min(Math.floor(share * 10) + 1, 10) / 10;
+}
+
 // A fixed Mercator projection keeps both administrative and dialect boundaries aligned.
 function project([longitude = 0, latitude = 0]: Array<number>) {
 	return [
@@ -56,7 +61,7 @@ const viewBox = computed(() => {
 			:key="`data-${shape.name}`"
 			:d="shape.path"
 			:fill="color"
-			:fill-opacity="data[shape.name] ?? 0"
+			:fill-opacity="fillOpacity(data[shape.name] ?? 0)"
 			fill-rule="evenodd"
 			stroke="var(--ui-border)"
 			stroke-width="1"

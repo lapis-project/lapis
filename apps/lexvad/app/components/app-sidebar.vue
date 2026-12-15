@@ -23,9 +23,9 @@ const datasetId = useMapDataset(props.mapId);
 const {
 	countAnswersForQuestion,
 	countAnswersForGroups,
-	filterDataByQuestionAndVariant,
 	getNotationsForVariant,
 	getRegionalCooccurrencesForVariant,
+	getRegionalDistributions,
 } = useQuestions(datasetId);
 const { getColorForGroup } = useColorStore();
 const { byGroup, groupDisplayLabel, normaliseGroups } = useVariantGroups();
@@ -102,6 +102,10 @@ const activeVariantCount = computed(
 const notations = computed(() => [
 	...new Set(getNotationsForVariant(props.activeQuestion, selectedVariants.value)),
 ]);
+
+const regionalCounts = computed(() =>
+	getRegionalDistributions(props.activeQuestion, distributionMode.value, groups.value),
+);
 
 const cooccurrences = computed(() => {
 	const regionalCooccurrences = getRegionalCooccurrencesForVariant(
@@ -208,11 +212,11 @@ const tabItems = computed(() => [
 					</VariantSelectionCard>
 					<VariantDistributionCard
 						v-model:mode="distributionMode"
-						:dataset-id="datasetId"
-						:question="activeQuestion"
-						:variants="selectedVariants"
-					>
-					</VariantDistributionCard>
+						:color="colors[selectedGroupId] || '#000000'"
+						:format-count="(count) => t('MapsPage.sidebar.places', count)"
+						:group-id="selectedGroupId"
+						:regional-counts="regionalCounts"
+					/>
 
 					<VariantOverviewCard
 						class="w-full"

@@ -60,21 +60,6 @@ export function countRegisters(answers: Array<InsightAnswer>) {
 	return Object.fromEntries(counts);
 }
 
-export function countRegions(
-	answers: Array<InsightAnswer>,
-	variants: Array<string>,
-	mode: DistributionMode,
-) {
-	const selected = new Set(variants);
-	const counts = new Map<string, number>();
-	for (const answer of answers) {
-		const region = answer[mode];
-		if (region !== undefined && selected.has(answer.annotation))
-			counts.set(region, (counts.get(region) ?? 0) + 1);
-	}
-	return Object.fromEntries(counts);
-}
-
 export function regionalCooccurrences(
 	answers: Array<InsightAnswer>,
 	variants: Array<string>,

@@ -11,9 +11,9 @@ import {
 	normaliseGroups,
 	updateGroupVariants,
 } from "../../ui/app/utils/variant-groups.ts";
+import { getRegionalVariantDistribution } from "../../ui/app/utils/variant-percentages.ts";
 import {
 	countGroups,
-	countRegions,
 	countRegisters,
 	locatePoint,
 	regionalCooccurrences,
@@ -51,7 +51,9 @@ await test("counts answers rather than locations or informants, including repeat
 	];
 	const entries = surveyAnswers(points, () => ({ region: "West" }));
 	assert.deepEqual(countGroups(entries, groups), { A: 2, B: 1 });
-	assert.deepEqual(countRegions(entries, ["A"], "region"), { West: 2 });
+	assert.deepEqual(regionalDistributions(entries, "region", groups), [
+		{ label: "West", total: 3, counts: { A: 2, B: 1 } },
+	]);
 	const merged = normaliseGroups([{ id: "", label: "Together", variants: ["A", "B"] }], ["A", "B"]);
 	assert.deepEqual(countGroups(entries, merged), { "A,B": 3 });
 	assert.equal(points[0].informants[0].answers[1].annotation, "A");
@@ -129,6 +131,24 @@ await test("cooccurrences use the selected geography and exclude unknown regions
 		{ label: "West", total: 3, counts: { A: 2, B: 1 } },
 		{ label: "East", total: 2, counts: { B: 1, C: 1 } },
 	]);
+});
+
+await test("variant distribution uses the total of each region or state", () => {
+	const regionalCounts = regionalDistributions(answers, "region", groups);
+	assert.deepEqual(getRegionalVariantDistribution(regionalCounts, "B"), [
+		{ label: "West", count: 1, value: 1 / 3, percentage: "33" },
+		{ label: "East", count: 1, value: 1 / 2, percentage: "50" },
+	]);
+	assert.deepEqual(getRegionalVariantDistribution(regionalCounts, "A"), [
+		{ label: "West", count: 2, value: 2 / 3, percentage: "67" },
+	]);
+
+	const stateCounts = regionalDistributions(answers, "bundesland", groups);
+	assert.deepEqual(getRegionalVariantDistribution(stateCounts, "C"), [
+		{ label: "Wien", count: 1, value: 1, percentage: "100" },
+	]);
+	assert.deepEqual(getRegionalVariantDistribution(stateCounts, ""), []);
+	assert.deepEqual(getRegionalVariantDistribution([], "A"), []);
 });
 
 await test("normalises groups after filtering, ungrouping, and changing phenomena without duplicate membership", () => {

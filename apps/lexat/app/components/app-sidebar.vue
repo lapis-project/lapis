@@ -9,7 +9,6 @@ import { getPercentagesByKey } from "#layers/ui/app/utils/variant-percentages";
 import type { SurveyResponse } from "@/types/feature-collection";
 import {
 	countGroups,
-	countRegions,
 	countRegisters,
 	type DistributionMode,
 	locatePoint,
@@ -21,6 +20,7 @@ const props = defineProps<{
 	activeQuestion: string;
 	activeVariants: Array<string>;
 	points: Array<SurveyResponse>;
+	regionalPoints: Array<SurveyResponse>;
 	colors: Record<string, string>;
 }>();
 const open = defineModel<boolean>("open", { default: false });
@@ -35,20 +35,22 @@ onMounted(() => {
 const regions = regionsJson.features as Array<Feature<Polygon | MultiPolygon>>;
 const states = statesJson.features as Array<Feature<Polygon | MultiPolygon>>;
 const locationCache = new Map<string, Partial<Record<DistributionMode, string>>>();
-const answers = computed(() =>
-	surveyAnswers(props.points, (point) => {
-		const key = `${point.lon},${point.lat}`;
-		let location = locationCache.get(key);
-		if (!location) {
-			location = {
-				region: locatePoint([point.lon, point.lat], regions, "Dialektregion_Name"),
-				bundesland: locatePoint([point.lon, point.lat], states, "name"),
-			};
-			locationCache.set(key, location);
-		}
-		return location;
-	}),
-);
+
+function locate(point: SurveyResponse) {
+	const key = `${point.lon},${point.lat}`;
+	let location = locationCache.get(key);
+	if (!location) {
+		location = {
+			region: locatePoint([point.lon, point.lat], regions, "Dialektregion_Name"),
+			bundesland: locatePoint([point.lon, point.lat], states, "name"),
+		};
+		locationCache.set(key, location);
+	}
+	return location;
+}
+
+const answers = computed(() => surveyAnswers(props.points, locate));
+const regionalAnswers = computed(() => surveyAnswers(props.regionalPoints, locate));
 
 const groupColors = computed(() =>
 	Object.fromEntries(
@@ -131,26 +133,8 @@ const notations = computed(
 );
 
 const distributionMode = ref<DistributionMode>("region");
-const modeItems = computed(() => [
-	{ label: t("VariantDistributionCard.dialectal-region"), value: "region" },
-	{ label: t("VariantDistributionCard.state"), value: "bundesland" },
-]);
-const distribution = computed(() => {
-	const counts = countRegions(answers.value, selectedVariants.value, distributionMode.value);
-	const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
-	const percentages = getPercentagesByKey(counts);
-	return Object.entries(counts)
-		.map(([label, count]) => ({
-			id: label,
-			label,
-			value: total > 0 ? count / total : 0,
-			percentage: percentages.get(label) ?? "0",
-			secondary: t("MapsPage.sidebar.answers", count),
-		}))
-		.toSorted((a, b) => b.value - a.value);
-});
-const heatMapData = computed(() =>
-	Object.fromEntries(distribution.value.map((entry) => [entry.label, entry.value])),
+const regionalCounts = computed(() =>
+	regionalDistributions(regionalAnswers.value, distributionMode.value, groups.value),
 );
 const regionalRows = computed(() =>
 	regionalDistributions(answers.value, distributionMode.value, groups.value),
@@ -234,33 +218,13 @@ const tabItems = computed(() => [
 						:colors="groupColors"
 						:data="groupCount.filter((entry) => entry.abs > 0)"
 					/>
-					<div class="rounded-lg p-3.5 border border-default">
-						<div class="uppercase font-semibold text-muted text-xs mb-2.5 flex items-center gap-1">
-							{{ t("VariantDistributionCard.title") }}
-							<USelect
-								v-model="distributionMode"
-								:items="modeItems"
-								size="sm"
-								:aria-label="t('VariantDistributionCard.title')"
-							/>
-						</div>
-						<SimpleHeatMap
-							class="w-full h-52"
-							:features="distributionMode === 'region' ? regions : states"
-							:name-key="distributionMode === 'region' ? 'Dialektregion_Name' : 'name'"
-							:data="heatMapData"
-							:color="groupColors[selectedGroupId] ?? '#777777'"
-						/>
-						<VariantBar
-							v-for="entry in distribution"
-							:key="entry.id"
-							:percentage="entry.percentage"
-							:secondary="entry.secondary"
-							:value="entry.value"
-						>
-							<template #label><span>{{ entry.label }}</span></template>
-						</VariantBar>
-					</div>
+					<VariantDistributionCard
+						v-model:mode="distributionMode"
+						:color="groupColors[selectedGroupId] ?? '#777777'"
+						:format-count="(count) => t('MapsPage.sidebar.answers', count)"
+						:group-id="selectedGroupId"
+						:regional-counts="regionalCounts"
+					/>
 					<div class="rounded-lg p-3.5 border border-default">
 						<div class="uppercase font-semibold text-muted text-xs mb-2.5">
 							{{ t("RegionDistributionCard.title") }}

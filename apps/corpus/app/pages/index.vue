@@ -25,6 +25,7 @@ let lenis: ReturnType<typeof $initLenis> | null = null;
 const { data, pending } = await useStatistics(2);
 
 const statistics = computed(() => {
+	console.log(data.value);
 	return data.value ?? null;
 });
 
@@ -141,11 +142,46 @@ onUnmounted(() => {
 				<div class="flex justify-between w-full gap-150">
 					<!-- LEFT COLUMN -->
 					<div class="w-[45%] flex flex-col gap-20">
+						<!-- Audio -->
+						<div class="border-t border-primary/20 pt-8">
+							<span class="text-xs uppercase tracking-[0.2em] text-livi-neutral-300">
+								01 / Audio
+							</span>
+
+							<div class="text-5xl md:text-6xl font-medium text-livi-brand mt-8">
+								<CountUp
+									:value="Number(statistics?.audio_duration ?? 0)"
+									:ready="!pending && !!statistics"
+									:format="formatNumber"
+									:duration="500"
+								/>
+							</div>
+							<p class="text-sm text-livi-neutral-300 mt-4">Aufgezeichnete Gesprächsminuten</p>
+						</div>
+
+						<!-- Informants -->
+						<div class="border-t border-primary/20 pt-8">
+							<span class="text-xs uppercase tracking-[0.2em] text-livi-neutral-300">
+								02 / Sprecher:innen
+							</span>
+
+							<div class="text-5xl md:text-6xl font-medium text-livi-brand mt-8">
+								<CountUp
+									:value="Number(statistics?.inf?.[0]?.total ?? 0)"
+									:ready="!pending && !!statistics"
+									:format="formatNumber"
+									:duration="1000"
+								/>
+							</div>
+
+							<p class="text-sm text-livi-neutral-300 mt-4">Teilnehmende Sprecher:innen</p>
+						</div>
+
 						<!-- Age -->
 						<div class="border-t border-primary/20 pt-8">
 							<div class="flex justify-between items-center mb-10">
 								<span class="text-xs uppercase tracking-[0.2em] text-livi-neutral-300">
-									01 / Altersverteilung
+									03 / Altersverteilung
 								</span>
 								<span class="text-xs text-livi-neutral-300">Personen</span>
 							</div>
@@ -234,7 +270,7 @@ onUnmounted(() => {
 						<!-- Gender -->
 						<div class="border-t border-primary/20 pt-8">
 							<span class="text-xs uppercase tracking-[0.2em] text-livi-neutral-300">
-								02 / Geschlecht
+								04 / Geschlecht
 							</span>
 
 							<div class="grid grid-cols-2 gap-12 mt-8">
@@ -263,53 +299,35 @@ onUnmounted(() => {
 								</div>
 							</div>
 						</div>
-
-						<!-- Informants -->
-						<div class="border-t border-primary/20 pt-8">
-							<span class="text-xs uppercase tracking-[0.2em] text-livi-neutral-300">
-								03 / Informant:innen
-							</span>
-
-							<div class="text-6xl md:text-7xl font-medium text-livi-brand mt-8">
-								<CountUp
-									:value="Number(statistics?.inf?.[0]?.total ?? 0)"
-									:ready="!pending && !!statistics"
-									:format="formatNumber"
-									:duration="1000"
-								/>
-							</div>
-
-							<p class="text-sm text-livi-neutral-300 mt-4">Erfasste Informant:innen</p>
-						</div>
-
-						<!-- Places -->
-						<div class="border-t border-primary/20 pt-8">
-							<span class="text-xs uppercase tracking-[0.2em] text-livi-neutral-300">
-								04 / Geografie
-							</span>
-
-							<div class="text-6xl md:text-7xl font-medium text-livi-brand mt-8">
-								<CountUp
-									:value="Number(statistics?.place?.[0]?.total ?? 0)"
-									:ready="!pending && !!statistics"
-									:format="formatNumber"
-									:duration="1000"
-								/>
-							</div>
-
-							<p class="text-sm text-livi-neutral-300 mt-4">Erfasste Orte</p>
-						</div>
 					</div>
 
 					<!-- RIGHT COLUMN -->
 					<div class="w-[45%] flex flex-col gap-20">
+						<!-- Token  -->
+						<div class="border-t border-primary/20 pt-8">
+							<span class="text-xs uppercase tracking-[0.2em] text-livi-neutral-300">
+								05 / Sprachkorpus
+							</span>
+
+							<div class="text-5xl md:text-6xl font-medium text-livi-brand mt-8">
+								<CountUp
+									:value="Number(statistics?.tokens ?? 0)"
+									:ready="!pending && !!statistics"
+									:format="formatNumber"
+									:duration="1000"
+								/>
+							</div>
+
+							<p class="text-sm text-livi-neutral-300 mt-4">Transkripierte Worttoken</p>
+						</div>
+
 						<!-- Transcripts -->
 						<div class="border-t border-primary/20 pt-8">
 							<span class="text-xs uppercase tracking-[0.2em] text-livi-neutral-300">
-								05 / Transkripte
+								06 / Transkripte
 							</span>
 
-							<div class="text-6xl md:text-7xl font-medium text-livi-brand mt-8">
+							<div class="text-5xl md:text-6xl font-medium text-livi-brand mt-8">
 								<CountUp
 									:value="Number(520)"
 									:ready="!pending && !!statistics"
@@ -321,40 +339,22 @@ onUnmounted(() => {
 							<p class="text-sm text-livi-neutral-300 mt-4">Trankripierte Erhebungen</p>
 						</div>
 
-						<!-- Token  -->
+						<!-- Places -->
 						<div class="border-t border-primary/20 pt-8">
 							<span class="text-xs uppercase tracking-[0.2em] text-livi-neutral-300">
-								06 / Sprachkorpus
+								07 / Geografie
 							</span>
 
-							<div class="text-6xl md:text-7xl font-medium text-livi-brand mt-8">
+							<div class="text-5xl md:text-6xl font-medium text-livi-brand mt-8">
 								<CountUp
-									:value="Number(statistics?.response?.[0]?.total ?? 0)"
+									:value="Number(statistics?.place?.[0]?.total ?? 0)"
 									:ready="!pending && !!statistics"
 									:format="formatNumber"
 									:duration="1000"
 								/>
 							</div>
 
-							<p class="text-sm text-livi-neutral-300 mt-4">Transkripierte Worttoken</p>
-						</div>
-
-						<!-- Korpora -->
-						<div class="border-t border-primary/20 pt-8">
-							<span class="text-xs uppercase tracking-[0.2em] text-livi-neutral-300">
-								07 / Korpora
-							</span>
-
-							<div class="text-6xl md:text-7xl font-medium text-livi-brand mt-8">
-								<CountUp
-									:value="4"
-									:ready="!pending && !!statistics"
-									:format="formatNumber"
-									:duration="500"
-								/>
-							</div>
-
-							<p class="text-sm text-livi-neutral-300 mt-4">Transkripierte Korpora</p>
+							<p class="text-sm text-livi-neutral-300 mt-4">Erhebungsorte</p>
 						</div>
 					</div>
 				</div>

@@ -5,6 +5,19 @@ definePageMeta({
 	layout: "tool",
 });
 
+useHead({
+	link: [
+		{
+			rel: "preload",
+			/** Keep in sync with the environment map loaded in `model-3D-scroll.vue`. */
+			href: "/assets/env-maps/studio_blue_2k.hdr",
+			as: "fetch",
+			/** Required for the preload to be reused by the `fetch` request in three.js. */
+			crossorigin: "anonymous",
+		},
+	],
+});
+
 const { $initLenis, $destroyLenis } = useNuxtApp();
 
 let lenis: ReturnType<typeof $initLenis> | null = null;

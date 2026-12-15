@@ -3,8 +3,6 @@ import { useVOnboarding, VOnboardingStep, VOnboardingWrapper } from "v-onboardin
 
 const t = useTranslations();
 
-const colorMode = useColorMode();
-
 const props = defineProps<{
 	steps: Array<{
 		attachTo: {
@@ -93,7 +91,7 @@ const focusNextButton = (): void => {
 						</div>
 					</div>
 					<UButton
-						class="absolute top-3 right-3 cursor-pointer"
+						class="absolute top-3 right-3 cursor-pointer text-gray-700 hover:bg-gray-100 active:bg-gray-200 outline-gray-600"
 						variant="ghost"
 						icon="i-lucide-x"
 						aria-label="Dismiss onboarding"

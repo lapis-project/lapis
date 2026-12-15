@@ -93,7 +93,7 @@ test.describe("Maps page functionality", () => {
 		await expect(page.getByTestId("regionLegend")).toBeVisible();
 		await expect(page.getByTestId("variantLegend")).toBeVisible();
 
-		await expect(page.getByTestId("resetOnboarding")).toBeHidden();
+		await expect(page.getByTestId("resetOnboarding")).toBeVisible();
 		await expect(page.getByTestId("goToDbPage")).toBeVisible();
 
 		// change the register

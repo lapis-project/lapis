@@ -1546,6 +1546,15 @@ watch(
 						:copied-label="t('Clipboard.copied-url')"
 					/>
 					<UButton
+						data-testid="resetOnboarding"
+						variant="outline"
+						icon="i-lucide-circle-help"
+						size="lg"
+						@click="resetOnboarding"
+					>
+						{{ t("MapsPage.help") }}</UButton
+					>
+					<UButton
 						v-if="stimulusDialogRef?.hasImage"
 						id="showStimulus"
 						variant="outline"
@@ -1572,16 +1581,6 @@ watch(
 						size="lg"
 						@click="goToDbPage"
 						>{{ t("MapsPage.go-to-db") }}</UButton
-					>
-					<UButton
-						v-else
-						data-testid="resetOnboarding"
-						variant="outline"
-						icon="i-lucide-circle-help"
-						size="lg"
-						@click="resetOnboarding"
-					>
-						{{ t("MapsPage.help") }}</UButton
 					>
 					<UButton
 						class="gap-2 p-2"

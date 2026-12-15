@@ -13,14 +13,13 @@ type Row = LocatedEntry & { variants: Array<string> };
 /** Phenomenon and coordinates are left out: the first is selected above, the second is on the map. */
 const tableFields: Array<EntryField> = [
 	"Id",
-	"Benennungsvariante",
 	"Variante",
+	"Benennungsvariante",
 	"Ort",
 	"PLZ",
 	"Kreis",
 	"bundesland",
 	"region",
-	"Land",
 ];
 
 const SEARCH_KEY = "s";
@@ -108,7 +107,7 @@ const columns = computed<Array<TableColumn<Row>>>(() =>
 						: sorted === "desc"
 							? "i-lucide-arrow-down"
 							: "i-lucide-arrow-up-down",
-				class: "-mx-2.5 uppercase text-xs",
+				class: "-mx-2.5 text-xs",
 				onClick: () => column.toggleSorting(sorted === "asc"),
 			});
 		},

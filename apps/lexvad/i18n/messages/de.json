@@ -90,11 +90,11 @@
 	},
 	"DatasetFields": {
 		"Item": "Variable",
-		"Benennungsvariante": "Benennungsvariante",
+		"Benennungsvariante": "Variante",
 		"Latitude": "Breitengrad",
 		"Longitude": "Längengrad",
 		"Ort": "Ort",
-		"Variante": "Dialektform",
+		"Variante": "Antwort",
 		"Kreis": "Kreis",
 		"Land": "Land",
 		"PLZ": "PLZ",

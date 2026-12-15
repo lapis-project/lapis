@@ -68,7 +68,7 @@ const mobileLinks = computed(() => {
 				</DrawerContent>
 			</Drawer>
 
-			<LapisBrandWrapper class="hidden lg:block text-white">
+			<LapisBrandWrapper class="hidden lg:block">
 				<NuxtLinkLocale class="hidden lg:block" to="/">
 					<LazySvgoLivi class="h-8" />
 				</NuxtLinkLocale>

@@ -69,20 +69,21 @@ const offsetX = 4;
 
 const material = new THREE.MeshPhysicalMaterial({
 	color: new THREE.Color("#8470FF"),
-	metalness: props.isDark ? 0.5 : 0,
-	roughness: 0.015,
 
-	transmission: 1,
-	thickness: 0.8,
+	metalness: props.isDark ? 0.5 : 0.08,
+	roughness: props.isDark ? 0.015 : 0.12,
+
+	transmission: props.isDark ? 1 : 0.35,
+	thickness: props.isDark ? 0.8 : 0.55,
 	ior: 1.45,
 
 	clearcoat: 1,
 	clearcoatRoughness: 0.01,
 
-	envMapIntensity: 2,
+	envMapIntensity: props.isDark ? 2 : 1.35,
 
 	transparent: true,
-	opacity: props.isDark ? 1 : 0.5,
+	opacity: props.isDark ? 1 : 0.9,
 
 	side: THREE.DoubleSide,
 	depthWrite: false,
@@ -425,10 +426,15 @@ onBeforeUnmount(() => {
 watch(
 	() => props.isDark,
 	(isDark) => {
-		scene.background = isDark ? null : new THREE.Color("#ffffff");
+		scene.background = isDark ? null : new THREE.Color("#FFFFFF");
 
-		material.opacity = isDark ? 1 : 0.5;
-		material.metalness = props.isDark ? 0.5 : 0;
+		// Bubble material
+		material.opacity = isDark ? 1 : 0.9;
+		material.metalness = isDark ? 0.5 : 0.08;
+		material.roughness = isDark ? 0.015 : 0.12;
+		material.transmission = isDark ? 1 : 0.35;
+		material.thickness = isDark ? 0.8 : 0.55;
+		material.envMapIntensity = isDark ? 2 : 1.35;
 		material.needsUpdate = true;
 	},
 );

@@ -394,7 +394,7 @@ onUnmounted(() => {
 										KORPUS / {{ corpus.number }}
 									</span>
 
-									<span class="text-xs px-3 py-1.5 rounded-full bg-livi-brand text-white-700">
+									<span class="text-xs px-3 py-1.5 rounded-full bg-livi-brand text-white">
 										{{ corpus.access }}
 									</span>
 								</div>

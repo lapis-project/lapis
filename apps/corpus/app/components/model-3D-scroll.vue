@@ -232,6 +232,7 @@ onMounted(() => {
 		scene.environment = envMap;
 
 		scene.environmentRotation.set(THREE.MathUtils.degToRad(90), 0, 0);
+		tick();
 	});
 
 	// Bubbles
@@ -403,8 +404,6 @@ onMounted(() => {
 		window.requestAnimationFrame(tick);
 	};
 
-	tick();
-
 	window.addEventListener("resize", () => {
 		// Update sizes
 		sizes.width = window.innerWidth;
@@ -438,6 +437,7 @@ watch(
 		material.envMapIntensity = isDark ? 2 : 1.35;
 		material.needsUpdate = true;
 	},
+	{ immediate: true },
 );
 </script>
 <template>

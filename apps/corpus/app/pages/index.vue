@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ClockIcon, UserIcon } from "@lucide/vue";
+
 definePageMeta({
 	layout: "tool",
 });
@@ -12,6 +14,42 @@ const { data, pending } = await useStatistics(2);
 const statistics = computed(() => {
 	return data.value ?? null;
 });
+
+const corpora = [
+	{
+		number: "01",
+		title: "Freundesgespräche",
+		description: "Authentische Gespräche aus alltäglichen Kommunikationssituationen.",
+		access: "Offen",
+		duration: "35 Std.",
+		participants: "200",
+	},
+	{
+		number: "02",
+		title: "Interviews",
+		description: "Gesprächsdaten aus Interviews und strukturierten Erhebungssituationen.",
+		access: "Eingeschränkt",
+		duration: "23 Std.",
+		participants: "400",
+	},
+	{
+		number: "03",
+		title: "Lesetext",
+		description:
+			"Vorgelesene Texte zur Untersuchung von Aussprache, Sprachvariation und sprachlichen Merkmalen im Deutschen.",
+		access: "Eingeschränkt",
+		duration: "20 Std.",
+		participants: "500",
+	},
+	{
+		number: "04",
+		title: "Zukunftskorpus",
+		description: "Sprachliche Veränderungen und Entwicklungen im gesprochenen Deutsch.",
+		access: "Eingeschränkt",
+		duration: "30 Std.",
+		participants: "150",
+	},
+];
 
 const colorMode = useColorMode();
 const isDark = computed(() => {
@@ -310,20 +348,24 @@ onUnmounted(() => {
 			</div>
 		</section>
 
-		<section id="corpora" ref="corporaSection" class="relative z-20 text-primary h-screen">
-			<div class="top-0 flex flex-col justify-center overflow-hidden my-12">
+		<section
+			id="corpora"
+			ref="corporaSection"
+			class="relative z-20 text-primary h-screen overflow-hidden"
+		>
+			<div class="h-full flex flex-col justify-center pt-12">
 				<div class="container w-full">
-					<!-- Section Header -->
-					<div class="mb-20">
+					<!-- Header -->
+					<div class="mb-10">
 						<span class="text-sm uppercase tracking-[0.25em] text-livi-brand">
 							Sammlung erkunden
 						</span>
 
-						<h2 class="text-5xl md:text-7xl font-medium mt-6 tracking-tight">
+						<h2 class="text-5xl md:text-7xl font-medium mt-4 tracking-tight">
 							Gesprächskorpora<span class="text-livi-brand">.</span>
 						</h2>
 
-						<div class="flex justify-between items-end mt-8">
+						<div class="flex justify-between items-end mt-5">
 							<p class="text-lg text-livi-neutral-300 font-light max-w-lg">
 								Entdecken Sie unterschiedliche Gesprächssammlungen und erkunden Sie Sprache in
 								authentischen Kommunikationssituationen.
@@ -336,91 +378,63 @@ onUnmounted(() => {
 					</div>
 
 					<!-- Horizontal Cards -->
-					<div class="flex gap-6 overflow-x-auto overflow-y-hidden">
+					<div
+						class="flex gap-5 overflow-x-auto overflow-y-hidden pb-3"
+						@wheel="handleKorporaWheel"
+					>
 						<article
-							class="group relative flex-none w-[80vw] md:w-[42vw] lg:w-[32vw] min-h-[480px] border border-primary/15 rounded-2xl p-8 flex flex-col justify-between transition-colors duration-500 hover:bg-primary/5"
+							v-for="corpus in corpora"
+							:key="corpus.number"
+							class="group relative flex-none w-[80vw] md:w-[42vw] lg:w-[32vw] h-[min(390px,48vh)] border border-primary/15 rounded-2xl p-6 md:p-7 flex flex-col justify-between transition-colors duration-500 hover:bg-primary/5"
 						>
+							<!-- Top -->
 							<div>
-								<span class="text-xs tracking-widest text-livi-brand"> KORPUS / 01 </span>
-								<h3 class="text-4xl font-medium mt-10">Alltagsgespräche</h3>
-								<p class="text-base text-livi-neutral-300 mt-6 leading-relaxed">
-									Authentische Gespräche aus alltäglichen Kommunikationssituationen.
+								<div class="flex justify-between items-center gap-3">
+									<span class="text-xs tracking-widest text-livi-brand">
+										KORPUS / {{ corpus.number }}
+									</span>
+
+									<span class="text-xs px-3 py-1.5 rounded-full bg-livi-brand text-white-700">
+										{{ corpus.access }}
+									</span>
+								</div>
+
+								<h3 class="text-3xl md:text-4xl font-medium mt-5">
+									{{ corpus.title }}
+								</h3>
+
+								<p class="text-sm text-livi-neutral-300 mt-3 leading-relaxed">
+									{{ corpus.description }}
 								</p>
 							</div>
 
-							<div class="flex justify-between items-end">
-								<span class="text-sm text-livi-neutral-300"> Gesprächskorpus </span>
-								<span
-									class="text-3xl text-livi-brand transition-transform group-hover:translate-x-2"
-								>
-									↗
-								</span>
-							</div>
-						</article>
+							<!-- Metadata -->
+							<div class="border-t border-primary/15 pt-4 mt-5">
+								<div class="flex flex-wrap gap-2">
+									<span
+										class="inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg bg-primary/5 text-livi-neutral-300"
+									>
+										<ClockIcon class="size-4" />
+										{{ corpus.duration }}
+									</span>
 
-						<!-- Card 02 -->
-						<article
-							class="group relative flex-none w-[80vw] md:w-[42vw] lg:w-[32vw] min-h-[480px] border border-primary/15 rounded-2xl p-8 flex flex-col justify-between transition-colors duration-500 hover:bg-primary/5"
-						>
-							<div>
-								<span class="text-xs tracking-widest text-livi-brand"> KORPUS / 02 </span>
-								<h3 class="text-4xl font-medium mt-10">Interviews</h3>
-								<p class="text-base text-livi-neutral-300 mt-6 leading-relaxed">
-									Gesprächsdaten aus Interviews und strukturierten Erhebungssituationen.
-								</p>
-							</div>
+									<span
+										class="inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg bg-primary/5 text-livi-neutral-300"
+									>
+										<UserIcon " class="size-4" />
+										{{ corpus.participants }}
+									</span>
+								</div>
 
-							<div class="flex justify-between items-end">
-								<span class="text-sm text-livi-neutral-300"> Gesprächskorpus </span>
-								<span
-									class="text-3xl text-livi-brand transition-transform group-hover:translate-x-2"
-								>
-									↗
-								</span>
-							</div>
-						</article>
+								<div class="flex justify-between items-center mt-5">
+									<span class="text-sm text-livi-neutral-300"> Gesprächskorpus </span>
 
-						<!-- Card 03 -->
-						<article
-							class="group relative flex-none w-[80vw] md:w-[42vw] lg:w-[32vw] min-h-[480px] border border-primary/15 rounded-2xl p-8 flex flex-col justify-between transition-colors duration-500 hover:bg-primary/5"
-						>
-							<div>
-								<span class="text-xs tracking-widest text-livi-brand"> KORPUS / 03 </span>
-								<h3 class="text-4xl font-medium mt-10">Regionale Sprache</h3>
-								<p class="text-base text-livi-neutral-300 mt-6 leading-relaxed">
-									Regionale Sprachvarianten und sprachliche Besonderheiten im Vergleich.
-								</p>
-							</div>
-
-							<div class="flex justify-between items-end">
-								<span class="text-sm text-livi-neutral-300"> Gesprächskorpus </span>
-								<span
-									class="text-3xl text-livi-brand transition-transform group-hover:translate-x-2"
-								>
-									↗
-								</span>
-							</div>
-						</article>
-
-						<!-- Card 04 -->
-						<article
-							class="group relative flex-none w-[80vw] md:w-[42vw] lg:w-[32vw] min-h-[480px] border border-primary/15 rounded-2xl p-8 flex flex-col justify-between transition-colors duration-500 hover:bg-primary/5"
-						>
-							<div>
-								<span class="text-xs tracking-widest text-livi-brand"> KORPUS / 04 </span>
-								<h3 class="text-4xl font-medium mt-10">Sprachwandel</h3>
-								<p class="text-base text-livi-neutral-300 mt-6 leading-relaxed">
-									Sprachliche Veränderungen und Entwicklungen im gesprochenen Deutsch.
-								</p>
-							</div>
-
-							<div class="flex justify-between items-end">
-								<span class="text-sm text-livi-neutral-300"> Gesprächskorpus </span>
-								<span
-									class="text-3xl text-livi-brand transition-transform group-hover:translate-x-2"
-								>
-									↗
-								</span>
+									<span
+										class="text-2xl text-livi-brand transition-transform group-hover:translate-x-2"
+									>
+										↗
+									</span>
+								</div>
 							</div>
 						</article>
 					</div>

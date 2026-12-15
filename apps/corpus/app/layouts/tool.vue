@@ -6,6 +6,5 @@
 	<div class="grid h-dvh grid-rows-[auto_1fr]">
 		<AppHeader />
 		<slot />
-		<AppFooter />
 	</div>
 </template>

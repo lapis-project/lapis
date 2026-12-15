@@ -100,7 +100,7 @@ onUnmounted(() => {
 
 		<section class="min-h-screen flex items-center justify-center text-primary">
 			<div class="z-20 container">
-				<h1 class="text-xl uppercase text-livi-brand py-4">
+				<h1 class="text-xl uppercase text-livi-brand py-4 font-medium dark:font-normal">
 					Linguistisches Interface für Verbale Inhalte
 				</h1>
 				<h2 class="text-7xl font-medium py-4 w-3/4">
@@ -385,9 +385,8 @@ onUnmounted(() => {
 						<article
 							v-for="corpus in corpora"
 							:key="corpus.number"
-							class="group relative flex-none w-[80vw] md:w-[42vw] lg:w-[32vw] h-[min(390px,48vh)] border border-primary/15 rounded-2xl p-6 md:p-7 flex flex-col justify-between transition-colors duration-500 hover:bg-primary/5"
+							class="group relative flex-none w-[80vw] md:w-[42vw] lg:w-[32vw] h-[min(390px,48vh)] rounded-2xl p-6 md:p-7 flex flex-col justify-between border border-livi-border transition-all duration-500 hover:bg-livi-surface-hover"
 						>
-							<!-- Top -->
 							<div>
 								<div class="flex justify-between items-center gap-3">
 									<span class="text-xs tracking-widest text-livi-brand">

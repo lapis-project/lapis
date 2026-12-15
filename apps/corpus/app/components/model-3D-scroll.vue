@@ -223,6 +223,8 @@ onMounted(() => {
 	lenis = $initLenis();
 	lenis.on("scroll", onLenisScroll);
 
+	scene.background = props.isDark ? null : new THREE.Color("#FFFFFF");
+
 	//Environment Map (360 degree image surrounding the camera)
 	const rgbeLoader = new RGBELoader();
 	rgbeLoader.load("/assets/env-maps/studio_blue_2k.hdr", (envMap) => {
@@ -230,7 +232,6 @@ onMounted(() => {
 		scene.environment = envMap;
 
 		scene.environmentRotation.set(THREE.MathUtils.degToRad(90), 0, 0);
-		scene.background = props.isDark ? null : new THREE.Color("#ffffff");
 	});
 
 	// Bubbles

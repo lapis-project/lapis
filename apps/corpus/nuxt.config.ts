@@ -18,7 +18,6 @@ export default defineNuxtConfig({
 
 	colorMode: {
 		classSuffix: "",
-		dataValue: "ui-color-scheme",
 	},
 
 	components: [{ path: "@/components", extensions: [".vue"], pathPrefix: false }],

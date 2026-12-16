@@ -5,7 +5,9 @@ import { gotoPage } from "../../lib/navigation";
 test.describe("Corpus app shell and navigation", () => {
 	test("renders home, about, and transcripts routes via header navigation", async ({ page }) => {
 		await gotoPage(page, "/de");
-		await expect(page.getByText("welcome!")).toBeVisible();
+		await expect(
+			page.getByRole("heading", { level: 1, name: "Linguistisches Interface für Verbale Inhalte" }),
+		).toBeVisible();
 
 		const mainNav = page.getByRole("navigation", { name: "Hauptnavigation" });
 		await mainNav.getByRole("link", { name: "Über das Projekt" }).click();
@@ -72,18 +74,18 @@ test.describe("Corpus app shell and navigation", () => {
 		await expect(page.getByRole("navigation", { name: "Hauptnavigation" })).toBeVisible();
 	});
 
-	test("toggles color scheme attribute on root html element", async ({ page }) => {
+	test("switches color schemes and persists the selection across reloads", async ({ page }) => {
 		await gotoPage(page, "/de");
 
 		await page.getByRole("button", { name: "Farbschema ändern" }).click();
 		await page.getByRole("menuitem", { name: "Dunkel" }).click();
-		await expect(page.locator("html")).toHaveAttribute("data-ui-color-scheme", "dark");
+		await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 		await gotoPage(page, "/de");
-		await expect(page.locator("html")).toHaveAttribute("data-ui-color-scheme", "dark");
+		await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 
 		await page.getByRole("button", { name: "Farbschema ändern" }).click();
 		await page.getByRole("menuitem", { name: "Hell" }).click();
-		await expect(page.locator("html")).toHaveAttribute("data-ui-color-scheme", "light");
+		await expect(page.locator("html")).toHaveClass(/\blight\b/);
 	});
 
 	test("returns to the localized home page from a missing route", async ({ page }) => {
@@ -93,6 +95,8 @@ test.describe("Corpus app shell and navigation", () => {
 
 		await page.getByRole("button", { name: "Zur Startseite" }).click();
 		await expect(page).toHaveURL(/\/de\/?$/);
-		await expect(page.getByText("welcome!")).toBeVisible();
+		await expect(
+			page.getByRole("heading", { level: 1, name: "Linguistisches Interface für Verbale Inhalte" }),
+		).toBeVisible();
 	});
 });

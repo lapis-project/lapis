@@ -49,6 +49,10 @@
 	"HomePage": {
 		"meta": {
 			"title": "Startseite"
+		},
+		"statistics": {
+			"unavailable": "Die Statistiken sind derzeit nicht verfügbar.",
+			"retry": "Erneut versuchen"
 		}
 	},
 	"LocaleSwitcher": {

@@ -1,49 +1,31 @@
-import { onMounted, onUnmounted, ref } from "vue";
-
-// Ease-out quadratic function for a smoother animation
-const easeOutQuad = (t: number) => t * (2 - t);
-
-export function useCountUp(targetValue: number, duration = 1000) {
-	const count = ref(0);
+export function useCountUp(targetValue: MaybeRefOrGetter<number | null>, duration = 1000) {
+	const count = ref<number | null>(null);
 	const elementRef = ref<HTMLElement | null>(null);
-	let observer: IntersectionObserver | null = null;
-	let startTime: number | null = null;
-
-	const updateCount = (timestamp: number) => {
-		startTime ??= timestamp;
-		const elapsed = timestamp - startTime;
-		let progress = Math.min(elapsed / duration, 1);
-		// Apply easing function
-		progress = easeOutQuad(progress);
-		count.value = Math.floor(progress * targetValue);
-		if (elapsed < duration) {
-			requestAnimationFrame(updateCount);
-		}
-	};
-
-	const startCounting = () => {
-		requestAnimationFrame(updateCount);
-	};
-
-	onMounted(() => {
-		if (elementRef.value) {
-			observer = new IntersectionObserver(
-				(entries) => {
-					entries.forEach((entry) => {
-						if (entry.isIntersecting) {
-							startCounting();
-							observer?.disconnect();
-						}
-					});
-				},
-				{ threshold: 0.5 },
-			);
-			observer.observe(elementRef.value);
-		}
+	const reducedMotion = usePreferredReducedMotion();
+	const isVisible = useElementVisibility(elementRef, {
+		threshold: 0.5,
+		once: true,
 	});
 
-	onUnmounted(() => {
-		observer?.disconnect();
+	watchEffect((onCleanup) => {
+		const target = toValue(targetValue);
+		if (target === null || !isVisible.value || reducedMotion.value === "reduce" || duration <= 0) {
+			count.value = target;
+			return;
+		}
+
+		count.value = 0;
+
+		let startTime: number | undefined;
+		let frame = requestAnimationFrame(function updateCount(timestamp) {
+			startTime ??= timestamp;
+			const progress = Math.min((timestamp - startTime) / duration, 1);
+			const easedProgress = progress * (2 - progress);
+			count.value = Math.floor(easedProgress * target);
+			if (progress < 1) frame = requestAnimationFrame(updateCount);
+		});
+
+		onCleanup(() => cancelAnimationFrame(frame));
 	});
 
 	return { count, elementRef };

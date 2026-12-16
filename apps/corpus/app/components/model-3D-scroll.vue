@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import type Lenis from "lenis";
 import * as THREE from "three";
-import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
-/** Base */
+import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 
 const props = defineProps<{
+	environmentMap: string;
 	isDark: boolean;
 }>();
+const emit = defineEmits<{ ready: [] }>();
 
 const { $initLenis } = useNuxtApp();
 
@@ -13,18 +15,14 @@ let targetProgress = 0;
 let currentProgress = 0;
 let corporaTarget = 0;
 let corporaProgress = 0;
-let scrollY = 0;
+let disposeScene: (() => void) | undefined;
 
-let lenis: ReturnType<typeof $initLenis> | null = null;
-
-const onLenisScroll = (event: any) => {
-	scrollY = event.scroll;
-
+const onLenisScroll = ({ scroll }: Lenis) => {
 	const statistics = document.querySelector("#statistics");
 
 	if (!statistics) return;
 
-	const statisticsTop = statistics.getBoundingClientRect().top + event.scroll;
+	const statisticsTop = statistics.getBoundingClientRect().top + scroll;
 
 	const startScroll = 0;
 	const endScroll = statisticsTop;
@@ -33,22 +31,18 @@ const onLenisScroll = (event: any) => {
 
 	if (!corpora) return;
 
-	const corporaTop = corpora.getBoundingClientRect().top + event.scroll;
+	const corporaTop = corpora.getBoundingClientRect().top + scroll;
 
 	const corporaStart = corporaTop - window.innerHeight * 1.5;
 	const corporaEnd = corporaTop - window.innerHeight * 0.3;
 
 	corporaTarget = THREE.MathUtils.clamp(
-		(event.scroll - corporaStart) / (corporaEnd - corporaStart),
+		(scroll - corporaStart) / (corporaEnd - corporaStart),
 		0,
 		1,
 	);
 
-	targetProgress = THREE.MathUtils.clamp(
-		(event.scroll - startScroll) / (endScroll - startScroll),
-		0,
-		1,
-	);
+	targetProgress = THREE.MathUtils.clamp((scroll - startScroll) / (endScroll - startScroll), 0, 1);
 };
 
 // Canvas
@@ -220,20 +214,18 @@ function addWaveform(bubble: THREE.Mesh, count = 17) {
 onMounted(() => {
 	if (!canvasRef.value) return;
 
-	lenis = $initLenis();
-	lenis.on("scroll", onLenisScroll);
+	let renderer: THREE.WebGLRenderer;
+	try {
+		renderer = new THREE.WebGLRenderer({
+			canvas: canvasRef.value,
+			antialias: true,
+		});
+	} catch {
+		return;
+	}
 
-	scene.background = props.isDark ? null : new THREE.Color("#FFFFFF");
-
-	//Environment Map (360 degree image surrounding the camera)
-	const rgbeLoader = new RGBELoader();
-	rgbeLoader.load("/assets/env-maps/studio_blue_2k.hdr", (envMap) => {
-		envMap.mapping = THREE.EquirectangularReflectionMapping;
-		scene.environment = envMap;
-
-		scene.environmentRotation.set(THREE.MathUtils.degToRad(90), 0, 0);
-		tick();
-	});
+	const lenis = $initLenis();
+	const unsubscribeScroll = lenis.on("scroll", onLenisScroll);
 
 	// Bubbles
 	const bubble1 = createSpeechBubble({
@@ -291,12 +283,6 @@ onMounted(() => {
 	camera.position.set(0, 0, 6);
 	camera.lookAt(0, 0, 0);
 	scene.add(camera);
-
-	/** Renderer */
-	const renderer = new THREE.WebGLRenderer({
-		canvas: canvasRef.value,
-		antialias: true,
-	});
 
 	renderer.setSize(sizes.width, sizes.height);
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -364,6 +350,7 @@ onMounted(() => {
 
 	/** Animate */
 	const clock = new THREE.Clock();
+	let frame = 0;
 	const tick = () => {
 		const elapsedTime = clock.elapsedTime;
 		const delta = clock.getDelta();
@@ -401,10 +388,10 @@ onMounted(() => {
 		renderer.render(scene, camera);
 
 		// Call tick again on the next frame
-		window.requestAnimationFrame(tick);
+		frame = requestAnimationFrame(tick);
 	};
 
-	window.addEventListener("resize", () => {
+	const resize = () => {
 		// Update sizes
 		sizes.width = window.innerWidth;
 		sizes.height = window.innerHeight;
@@ -416,11 +403,52 @@ onMounted(() => {
 		// Update renderer
 		renderer.setSize(sizes.width, sizes.height);
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-	});
+		onLenisScroll(lenis);
+	};
+	window.addEventListener("resize", resize);
+
+	let disposed = false;
+	const environment = new HDRLoader().load(
+		props.environmentMap,
+		(envMap) => {
+			if (disposed) return;
+
+			envMap.mapping = THREE.EquirectangularReflectionMapping;
+			scene.environment = envMap;
+			scene.environmentRotation.set(THREE.MathUtils.degToRad(90), 0, 0);
+
+			onLenisScroll(lenis);
+			currentProgress = targetProgress;
+			corporaProgress = corporaTarget;
+			tick();
+			emit("ready");
+		},
+		undefined,
+		() => disposeScene?.(),
+	);
+
+	disposeScene = () => {
+		disposed = true;
+		disposeScene = undefined;
+		cancelAnimationFrame(frame);
+		unsubscribeScroll();
+		window.removeEventListener("resize", resize);
+		const geometries = new Set<THREE.BufferGeometry>([
+			bubble1.geometry,
+			bubble2.geometry,
+			bubble3.geometry,
+		]);
+		for (const { mesh } of waveformBars) geometries.add(mesh.geometry);
+		for (const geometry of geometries) geometry.dispose();
+		material.dispose();
+		waveformMaterial.dispose();
+		environment.dispose();
+		renderer.dispose();
+	};
 });
 
 onBeforeUnmount(() => {
-	lenis?.off("scroll", onLenisScroll);
+	disposeScene?.();
 });
 
 watch(

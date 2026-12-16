@@ -1,33 +1,59 @@
 <script setup lang="ts">
+import interLatin from "@fontsource-variable/inter/files/inter-latin-standard-normal.woff2?url";
 import { ClockIcon, UserIcon } from "@lucide/vue";
 
 definePageMeta({
 	layout: "tool",
 });
 
-useHead({
+const t = useTranslations();
+const { $initLenis, $destroyLenis } = useNuxtApp();
+
+const reducedMotion = usePreferredReducedMotion();
+const heroEnvironmentMap = "/assets/env-maps/studio_blue_512.hdr";
+const loadHero = ref(false);
+const showHero = computed(() => loadHero.value && reducedMotion.value !== "reduce");
+const heroReady = ref(false);
+let heroFrame: number;
+
+useHead(() => ({
 	link: [
 		{
 			rel: "preload",
-			/** Keep in sync with the environment map loaded in `model-3D-scroll.vue`. */
-			href: "/assets/env-maps/studio_blue_2k.hdr",
-			as: "fetch",
-			/** Required for the preload to be reused by the `fetch` request in three.js. */
+			as: "font",
+			type: "font/woff2",
 			crossorigin: "anonymous",
+			href: interLatin,
 		},
+		...(showHero.value
+			? [
+					{
+						rel: "preload",
+						as: "fetch",
+						crossorigin: "anonymous",
+						href: heroEnvironmentMap,
+					} as const,
+				]
+			: []),
 	],
+}));
+
+watch(reducedMotion, (preference) => {
+	if (preference === "reduce") heroReady.value = false;
 });
 
-const { $initLenis, $destroyLenis } = useNuxtApp();
-
-let lenis: ReturnType<typeof $initLenis> | null = null;
-
-const { data, pending } = await useStatistics(2);
-
-const statistics = computed(() => {
-	console.log(data.value);
-	return data.value ?? null;
-});
+const { data: statistics, status: statisticsStatus, execute: loadStatistics } = useStatistics(2);
+const statisticsHeading = useTemplateRef("statisticsHeading");
+const { stop: stopWatchingStatistics, isSupported: canObserveStatistics } = useIntersectionObserver(
+	statisticsHeading,
+	([entry]) => {
+		if (entry?.isIntersecting) {
+			stopWatchingStatistics();
+			void loadStatistics();
+		}
+	},
+	{ rootMargin: "0px 0px 96px 0px" },
+);
 
 const corpora = [
 	{
@@ -97,20 +123,34 @@ const handleKorporaWheel = (event: WheelEvent) => {
 const formatNumber = (value: number) => value.toLocaleString("de-DE");
 
 onMounted(() => {
-	lenis = $initLenis();
+	$initLenis();
+	if (!canObserveStatistics.value) void loadStatistics();
+
+	// Give the server-rendered hero a paint before importing Three.js.
+	heroFrame = requestAnimationFrame(() => {
+		heroFrame = requestAnimationFrame(() => {
+			loadHero.value = true;
+		});
+	});
 });
 
 onUnmounted(() => {
+	cancelAnimationFrame(heroFrame);
 	$destroyLenis();
-	lenis = null;
 });
 </script>
 
 <template>
 	<div class="relative">
-		<ClientOnly>
-			<Model3DScroll class="fixed inset-0 z-10 pointer-events-none" :is-dark="isDark" />
-		</ClientOnly>
+		<LazyModel3DScroll
+			v-if="showHero"
+			class="fixed inset-0 z-10 pointer-events-none"
+			:class="{ invisible: !heroReady }"
+			:environment-map="heroEnvironmentMap"
+			:is-dark="isDark"
+			aria-hidden="true"
+			@ready="heroReady = true"
+		/>
 
 		<section class="min-h-screen flex items-center justify-center text-primary">
 			<div class="z-20 container">
@@ -127,15 +167,25 @@ onUnmounted(() => {
 			</div>
 		</section>
 
-		<section id="statistics" class="relative z-20 min-h-screen flex items-center pt-32 pb-50">
+		<section
+			id="statistics"
+			class="relative z-20 min-h-screen flex items-center pt-32 pb-50"
+			:aria-busy="statisticsStatus === 'pending'"
+		>
 			<div class="container w-full">
 				<!-- Header -->
-				<div class="top-24 w-full z-30 mb-24">
+				<div ref="statisticsHeading" class="top-24 w-full z-30 mb-24">
 					<span class="text-sm uppercase tracking-[0.25em] text-livi-brand"> Datenübersicht </span>
 
 					<h2 class="text-5xl md:text-6xl font-medium mt-6 tracking-tight">
 						LIVI in Zahlen<span class="text-livi-brand">.</span>
 					</h2>
+					<div v-if="statisticsStatus === 'error'" class="mt-4 flex flex-wrap items-center gap-3">
+						<p role="status">{{ t("HomePage.statistics.unavailable") }}</p>
+						<Button variant="outline" @click="loadStatistics()">
+							{{ t("HomePage.statistics.retry") }}
+						</Button>
+					</div>
 				</div>
 
 				<!-- Two balanced columns -->
@@ -150,8 +200,7 @@ onUnmounted(() => {
 
 							<div class="text-5xl md:text-6xl font-medium text-livi-brand mt-8">
 								<CountUp
-									:value="Number(statistics?.audio_duration ?? 0)"
-									:ready="!pending && !!statistics"
+									:value="statistics?.audio_duration ?? null"
 									:format="formatNumber"
 									:duration="500"
 								/>
@@ -167,8 +216,7 @@ onUnmounted(() => {
 
 							<div class="text-5xl md:text-6xl font-medium text-livi-brand mt-8">
 								<CountUp
-									:value="Number(statistics?.inf?.[0]?.total ?? 0)"
-									:ready="!pending && !!statistics"
+									:value="statistics?.inf?.[0]?.total ?? null"
 									:format="formatNumber"
 									:duration="1000"
 								/>
@@ -190,8 +238,7 @@ onUnmounted(() => {
 								<div>
 									<div class="text-4xl md:text-5xl font-medium text-livi-brand">
 										<CountUp
-											:value="Number(statistics?.age?.bucket_0_30 ?? 0)"
-											:ready="!pending && !!statistics"
+											:value="statistics?.age?.bucket_0_30 ?? null"
 											:format="formatNumber"
 											:duration="1000"
 										/>
@@ -202,8 +249,7 @@ onUnmounted(() => {
 								<div>
 									<div class="text-4xl md:text-5xl font-medium text-livi-brand">
 										<CountUp
-											:value="Number(statistics?.age?.bucket_30_50 ?? 0)"
-											:ready="!pending && !!statistics"
+											:value="statistics?.age?.bucket_30_50 ?? null"
 											:format="formatNumber"
 											:duration="1000"
 										/>
@@ -214,8 +260,7 @@ onUnmounted(() => {
 								<div>
 									<div class="text-4xl md:text-5xl font-medium text-livi-brand">
 										<CountUp
-											:value="Number(statistics?.age?.bucket_50_100 ?? 0)"
-											:ready="!pending && !!statistics"
+											:value="statistics?.age?.bucket_50_100 ?? null"
 											:format="formatNumber"
 											:duration="1000"
 										/>
@@ -277,8 +322,7 @@ onUnmounted(() => {
 								<div>
 									<div class="text-5xl md:text-6xl font-medium text-livi-brand">
 										<CountUp
-											:value="Number(statistics?.gender?.[0]?.total ?? 0)"
-											:ready="!pending && !!statistics"
+											:value="statistics?.gender?.[0]?.total ?? null"
 											:format="formatNumber"
 											:duration="1000"
 										/>
@@ -289,8 +333,7 @@ onUnmounted(() => {
 								<div>
 									<div class="text-5xl md:text-6xl font-medium text-livi-brand">
 										<CountUp
-											:value="Number(statistics?.gender?.[1]?.total ?? 0)"
-											:ready="!pending && !!statistics"
+											:value="statistics?.gender?.[1]?.total ?? null"
 											:format="formatNumber"
 											:duration="1000"
 										/>
@@ -311,8 +354,7 @@ onUnmounted(() => {
 
 							<div class="text-5xl md:text-6xl font-medium text-livi-brand mt-8">
 								<CountUp
-									:value="Number(statistics?.tokens ?? 0)"
-									:ready="!pending && !!statistics"
+									:value="statistics?.tokens ?? null"
 									:format="formatNumber"
 									:duration="1000"
 								/>
@@ -328,12 +370,7 @@ onUnmounted(() => {
 							</span>
 
 							<div class="text-5xl md:text-6xl font-medium text-livi-brand mt-8">
-								<CountUp
-									:value="Number(520)"
-									:ready="!pending && !!statistics"
-									:format="formatNumber"
-									:duration="1000"
-								/>
+								<CountUp :value="520" :format="formatNumber" :duration="1000" />
 							</div>
 
 							<p class="text-sm text-livi-neutral-300 mt-4">Trankripierte Erhebungen</p>
@@ -347,8 +384,7 @@ onUnmounted(() => {
 
 							<div class="text-5xl md:text-6xl font-medium text-livi-brand mt-8">
 								<CountUp
-									:value="Number(statistics?.place?.[0]?.total ?? 0)"
-									:ready="!pending && !!statistics"
+									:value="statistics?.place?.[0]?.total ?? null"
 									:format="formatNumber"
 									:duration="1000"
 								/>
@@ -433,7 +469,7 @@ onUnmounted(() => {
 									<span
 										class="inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg bg-primary/5 text-livi-neutral-300"
 									>
-										<UserIcon " class="size-4" />
+										<UserIcon class="size-4" />
 										{{ corpus.participants }}
 									</span>
 								</div>

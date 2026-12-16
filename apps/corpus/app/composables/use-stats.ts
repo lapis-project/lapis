@@ -7,7 +7,7 @@ export const useStatistics = (
 	const { apiClient } = useApiClient();
 	const env = useRuntimeConfig();
 
-	const getStatistics = apiClient.stat!.$get;
+	const getStatistics = apiClient.stat.$get;
 
 	type Statistics = InferResponseType<typeof getStatistics, 200>;
 
@@ -16,6 +16,9 @@ export const useStatistics = (
 		method: "GET",
 		credentials: "include",
 		key: `statistics-${toValue(projectId)}`,
+		server: false,
+		immediate: false,
+		timeout: 15_000,
 		query: computed(() => ({
 			projectId: toValue(projectId),
 			buckets: JSON.stringify(buckets),

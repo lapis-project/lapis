@@ -17,6 +17,43 @@ test.describe("Corpus app shell and navigation", () => {
 		await expect(page.locator("main")).toContainText("Transkripte gefunden");
 	});
 
+	test("loads the homepage statistics only when the reader approaches them", async ({ page }) => {
+		const releaseStatistics = Promise.withResolvers<void>();
+		let statisticsRequests = 0;
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await page.route(
+			(url) => url.pathname.endsWith("/stat"),
+			async (route) => {
+				statisticsRequests += 1;
+				await releaseStatistics.promise;
+				await route.fulfill({
+					json: { audio_duration: 19332 },
+					headers: {
+						"access-control-allow-origin": new URL(page.url()).origin,
+						"access-control-allow-credentials": "true",
+					},
+				});
+			},
+		);
+
+		const statistics = page.locator("#statistics");
+		try {
+			await gotoPage(page, "/de");
+			await expect(page.getByRole("heading", { name: /Transkripte lesen/ })).toBeVisible();
+			await expect(statistics).toHaveAttribute("aria-busy", "false");
+			expect(statisticsRequests).toBe(0);
+
+			await statistics.getByText("Aufgezeichnete Gesprächsminuten").scrollIntoViewIfNeeded();
+			await expect(statistics).toHaveAttribute("aria-busy", "true");
+			await expect(statistics.getByText("–", { exact: true }).first()).toBeVisible();
+		} finally {
+			releaseStatistics.resolve();
+		}
+
+		await expect(statistics.getByText("19.332", { exact: true })).toBeVisible();
+		expect(statisticsRequests).toBe(1);
+	});
+
 	test("switches locale between German and English while preserving query params", async ({
 		page,
 	}) => {

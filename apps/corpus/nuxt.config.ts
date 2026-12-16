@@ -1,10 +1,22 @@
 import { fileURLToPath } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
+import type { Plugin } from "vite";
 
 import { defaultLocale, files } from "./app/config/i18n.config";
 
 const baseUrl = process.env.NUXT_PUBLIC_APP_BASE_URL!;
+
+const interFontDisplay: Plugin = {
+	name: "corpus-inter-font-display",
+	enforce: "pre",
+	transform(source, id) {
+		if (!/\/@fontsource-variable\/inter\/standard(?:-italic)?\.css(?:\?|$)/.test(id)) return null;
+
+		// Let the preloaded face render the first visible text on a cold visit.
+		return source.replaceAll("font-display: swap", "font-display: block");
+	},
+};
 
 export default defineNuxtConfig({
 	alias: {
@@ -97,7 +109,7 @@ export default defineNuxtConfig({
 	},
 
 	vite: {
-		plugins: [tailwindcss()],
+		plugins: [interFontDisplay, tailwindcss()],
 	},
 
 	compatibilityDate: "2026-02-11",

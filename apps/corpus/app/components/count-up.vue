@@ -1,13 +1,17 @@
 <script lang="ts" setup>
 const props = defineProps<{
-	value: number;
+	value: number | null;
 	duration?: number;
 	format?: (value: number) => string;
 }>();
 
-const { count, elementRef } = useCountUp(props.value, props.duration || 1000);
+const { count, elementRef } = useCountUp(() => props.value, props.duration ?? 1000);
+const displayCount = computed(() => {
+	const value = count.value;
+	return value === null ? "–" : (props.format?.(value) ?? value);
+});
 </script>
 
 <template>
-	<span ref="elementRef">{{ props.format ? props.format(count) : count }}</span>
+	<span ref="elementRef">{{ displayCount }}</span>
 </template>

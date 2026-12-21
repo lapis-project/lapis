@@ -51,6 +51,12 @@ interface CachedDurationSummary {
 const summaryCache = new Map<string, CachedDurationSummary>();
 const inFlightLoads = new Map<string, Promise<ParsedDurationSummary | null>>();
 const inFlightGenerations = new Map<string, Promise<void>>();
+let summaryVersion = 0;
+
+/** Monotonic version bumped whenever the cached transcript duration summary changes. */
+export function getTranscriptDurationSummaryVersion(): number {
+	return summaryVersion;
+}
 
 /** Returns the path to the precomputed speaker-durations summary file for a transcript directory. */
 export function getSpeakerDurationsPath(transcriptDirectory = TRANSCRIPT_DIRECTORY): string {
@@ -62,6 +68,7 @@ export function clearTranscriptDurationCache(): void {
 	summaryCache.clear();
 	inFlightLoads.clear();
 	inFlightGenerations.clear();
+	summaryVersion += 1;
 }
 
 function parseNonNegativeSafeIntegerKey(value: string): number | null {
@@ -365,6 +372,7 @@ export async function generateTranscriptSpeakerDurations(
 
 	// Refresh in-memory cache if this directory was previously loaded in the same process.
 	summaryCache.delete(outputPath);
+	summaryVersion += 1;
 
 	return { outputPath, transcriptCount, skippedCount };
 }
@@ -433,13 +441,12 @@ async function loadTranscriptDurationSummary(
 		return await existingLoad;
 	}
 
-	const loadPromise = readTranscriptDurationSummary(summaryPath, existingStat);
-	inFlightLoads.set(summaryPath, loadPromise);
-	void loadPromise.finally(() => {
+	const loadPromise = readTranscriptDurationSummary(summaryPath, existingStat).finally(() => {
 		if (inFlightLoads.get(summaryPath) === loadPromise) {
 			inFlightLoads.delete(summaryPath);
 		}
 	});
+	inFlightLoads.set(summaryPath, loadPromise);
 	return await loadPromise;
 }
 
@@ -491,14 +498,13 @@ export async function warmTranscriptDurationCache(
 					expiresAt: Date.now() + NEGATIVE_CACHE_TTL_MS,
 				});
 			}
-		})();
-
-		inFlightGenerations.set(summaryPath, generationPromise);
-		void generationPromise.finally(() => {
+		})().finally(() => {
 			if (inFlightGenerations.get(summaryPath) === generationPromise) {
 				inFlightGenerations.delete(summaryPath);
 			}
 		});
+
+		inFlightGenerations.set(summaryPath, generationPromise);
 		await generationPromise;
 		return;
 	}

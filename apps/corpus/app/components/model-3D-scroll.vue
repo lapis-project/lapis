@@ -349,11 +349,17 @@ onMounted(() => {
 	}
 
 	/** Animate */
-	const clock = new THREE.Clock();
+	/** Animate */
+	const timer = new THREE.Timer();
+	timer.connect(document);
+
 	let frame = 0;
-	const tick = () => {
-		const elapsedTime = clock.elapsedTime;
-		const delta = clock.getDelta();
+
+	const tick = (timestamp: number) => {
+		timer.update(timestamp);
+
+		const elapsedTime = timer.getElapsed();
+		const delta = timer.getDelta();
 
 		// Bubble animation
 		bubble1.rotation.y = -0.12 + Math.sin(elapsedTime * 1.2) * 0.14;
@@ -384,12 +390,13 @@ onMounted(() => {
 			mesh.scale.y = Math.max(0.3, base + wave);
 		});
 
-		// Render
 		renderer.render(scene, camera);
 
-		// Call tick again on the next frame
 		frame = requestAnimationFrame(tick);
 	};
+
+	// Start animation
+	frame = requestAnimationFrame(tick);
 
 	const resize = () => {
 		// Update sizes
@@ -420,7 +427,7 @@ onMounted(() => {
 			onLenisScroll(lenis);
 			currentProgress = targetProgress;
 			corporaProgress = corporaTarget;
-			tick();
+			frame = requestAnimationFrame(tick);
 			emit("ready");
 		},
 		undefined,
@@ -431,7 +438,9 @@ onMounted(() => {
 		disposed = true;
 		disposeScene = undefined;
 		cancelAnimationFrame(frame);
+		timer.dispose();
 		unsubscribeScroll();
+
 		window.removeEventListener("resize", resize);
 		const geometries = new Set<THREE.BufferGeometry>([
 			bubble1.geometry,

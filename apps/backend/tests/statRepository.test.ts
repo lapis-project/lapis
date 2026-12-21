@@ -23,7 +23,8 @@ const testDb = new Kysely<DB>({
 
 vi.mock("@/db/connect.ts", () => ({ db: testDb }));
 
-const { getAgeBuckets, getAllStatData, getProjectById } = await import("@/db/statRepository.ts");
+const { getAgeBuckets, getAllStatData, getProjectById, getProjectTranscriptInstanceIds } =
+	await import("@/db/statRepository.ts");
 
 describe("Stat repository", () => {
 	beforeEach(() => {
@@ -38,6 +39,17 @@ describe("Stat repository", () => {
 			'select "id", "project_name", "main_project_id" from "project" where "id" = $1',
 		);
 		expect(query?.parameters).toEqual([2]);
+	});
+
+	it("queries distinct non-null transcript instance IDs scoped to the project hierarchy", async () => {
+		const result = await getProjectTranscriptInstanceIds(2);
+		expect(result).toEqual([]);
+
+		const query = logQuery.mock.calls[0]?.[0].query;
+		expect(query?.sql).toContain('select distinct "survey_conducted"."instance_id"');
+		expect(query?.sql).toContain('("project"."id" = $1 or "project"."main_project_id" = $2)');
+		expect(query?.sql).toContain('"survey_conducted"."instance_id" is not null');
+		expect(query?.parameters).toEqual([2, 2]);
 	});
 
 	it("deduplicates informants, includes subprojects, and tracks unknown ages in getAgeBuckets", async () => {

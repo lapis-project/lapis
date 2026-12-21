@@ -2,21 +2,28 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AgeBucketResult, StatData, StatProjectInfo } from "@/db/statRepository.ts";
 import type { CorpusTokenCountResult } from "@/search/corpusInfo.ts";
+import type { SpeakerSpeakingDurationEntry } from "@/service/transcriptService.ts";
 
 const getProjectById = vi.fn<(_projectId: number) => Promise<StatProjectInfo | undefined>>();
 const getAllStatData = vi.fn<(_projectId: number) => Promise<StatData>>();
 const getAgeBuckets =
 	vi.fn<(_projectId: number, _bucketBorders: ReadonlyArray<number>) => Promise<AgeBucketResult>>();
+const getProjectTranscriptInstanceIds = vi.fn<(_projectId: number) => Promise<Array<number>>>();
 const requestCorpusTokenCount =
 	vi.fn<
 		(_options?: { subcorpus?: string; timeoutMs?: number }) => Promise<CorpusTokenCountResult>
 	>();
 const getTotalAudioDuration = vi.fn<() => Promise<number | null>>();
+const getSpeakerSpeakingDurations =
+	vi.fn<
+		(_instanceIds: ReadonlyArray<number>) => Promise<Array<SpeakerSpeakingDurationEntry> | null>
+	>();
 
 vi.mock("@/db/statRepository.ts", () => ({
 	getAgeBuckets,
 	getAllStatData,
 	getProjectById,
+	getProjectTranscriptInstanceIds,
 }));
 
 vi.mock("@/search/corpusInfo.ts", () => ({
@@ -25,6 +32,10 @@ vi.mock("@/search/corpusInfo.ts", () => ({
 
 vi.mock("@/service/audioService.ts", () => ({
 	getTotalAudioDuration,
+}));
+
+vi.mock("@/service/transcriptService.ts", () => ({
+	getSpeakerSpeakingDurations,
 }));
 
 const { default: statistics } = await import("@/handler/statHandler.ts");
@@ -64,6 +75,8 @@ describe("Statistics Handler", () => {
 		});
 		requestCorpusTokenCount.mockResolvedValue({ data: null, error: null });
 		getTotalAudioDuration.mockResolvedValue(null);
+		getProjectTranscriptInstanceIds.mockResolvedValue([]);
+		getSpeakerSpeakingDurations.mockResolvedValue([]);
 	});
 
 	it("defaults to LexAT (projectId=1) and default age buckets without calling NoSketch", async () => {
@@ -78,6 +91,7 @@ describe("Statistics Handler", () => {
 			age_unknown: 0,
 			tokens: null,
 			audio_duration: null,
+			speaker_speaking_durations: null,
 			...makeStatData(),
 		});
 		expect(getProjectById).toHaveBeenCalledWith(1);
@@ -85,6 +99,8 @@ describe("Statistics Handler", () => {
 		expect(getAgeBuckets).toHaveBeenCalledWith(1, [30, 50, 100]);
 		expect(requestCorpusTokenCount).not.toHaveBeenCalled();
 		expect(getTotalAudioDuration).not.toHaveBeenCalled();
+		expect(getProjectTranscriptInstanceIds).not.toHaveBeenCalled();
+		expect(getSpeakerSpeakingDurations).not.toHaveBeenCalled();
 	});
 
 	it("returns DiÖ statistics with NoSketch corpus token count, audio duration, and unknown ages", async () => {
@@ -112,6 +128,11 @@ describe("Statistics Handler", () => {
 		});
 		requestCorpusTokenCount.mockResolvedValue({ data: 2_450_000, error: null });
 		getTotalAudioDuration.mockResolvedValue(535_395.059);
+		getProjectTranscriptInstanceIds.mockResolvedValue([100, 101]);
+		getSpeakerSpeakingDurations.mockResolvedValue([
+			{ speaker_id: 164, seconds: 5400 },
+			{ speaker_id: 618, seconds: 2700.125 },
+		]);
 
 		const res = await statistics.request("/?projectId=2");
 		expect(res.status).toBe(200);
@@ -124,10 +145,16 @@ describe("Statistics Handler", () => {
 			age_unknown: 34,
 			tokens: 2_450_000,
 			audio_duration: 535_395.059,
+			speaker_speaking_durations: [
+				{ speaker_id: 164, seconds: 5400 },
+				{ speaker_id: 618, seconds: 2700.125 },
+			],
 			...dioeData,
 		});
 		expect(requestCorpusTokenCount).toHaveBeenCalledWith();
 		expect(getTotalAudioDuration).toHaveBeenCalledTimes(1);
+		expect(getProjectTranscriptInstanceIds).toHaveBeenCalledWith(2);
+		expect(getSpeakerSpeakingDurations).toHaveBeenCalledWith([100, 101]);
 	});
 
 	it("queries NoSketch subcorpus token counts for DiÖ subprojects without scanning AUDIO_DIR", async () => {
@@ -150,17 +177,22 @@ describe("Statistics Handler", () => {
 			unknown: 34,
 		});
 		requestCorpusTokenCount.mockResolvedValue({ data: 810_000, error: null });
+		getProjectTranscriptInstanceIds.mockResolvedValue([200]);
+		getSpeakerSpeakingDurations.mockResolvedValue([{ speaker_id: 164, seconds: 1800 }]);
 
 		const res = await statistics.request("/?projectId=4");
 		expect(res.status).toBe(200);
 		expect(await res.json()).toMatchObject({
 			tokens: 810_000,
 			audio_duration: null,
+			speaker_speaking_durations: [{ speaker_id: 164, seconds: 1800 }],
 			inf: [{ total: 392 }],
 			survey: [{ total: 10 }],
 		});
 		expect(requestCorpusTokenCount).toHaveBeenCalledWith({ subcorpus: "PP03" });
 		expect(getTotalAudioDuration).not.toHaveBeenCalled();
+		expect(getProjectTranscriptInstanceIds).toHaveBeenCalledWith(4);
+		expect(getSpeakerSpeakingDurations).toHaveBeenCalledWith([200]);
 	});
 
 	it("handles empty DiÖ subprojects cleanly with zero counts and empty arrays", async () => {
@@ -180,6 +212,8 @@ describe("Statistics Handler", () => {
 			unknown: 0,
 		});
 		requestCorpusTokenCount.mockResolvedValue({ data: null, error: null });
+		getProjectTranscriptInstanceIds.mockResolvedValue([]);
+		getSpeakerSpeakingDurations.mockResolvedValue([]);
 
 		const res = await statistics.request("/?projectId=3");
 		expect(res.status).toBe(200);
@@ -188,10 +222,13 @@ describe("Statistics Handler", () => {
 			age_unknown: 0,
 			tokens: null,
 			audio_duration: null,
+			speaker_speaking_durations: [],
 			...emptyData,
 		});
 		expect(requestCorpusTokenCount).toHaveBeenCalledWith({ subcorpus: "PP02" });
 		expect(getTotalAudioDuration).not.toHaveBeenCalled();
+		expect(getProjectTranscriptInstanceIds).toHaveBeenCalledWith(3);
+		expect(getSpeakerSpeakingDurations).toHaveBeenCalledWith([]);
 	});
 
 	it("degrades gracefully with tokens=null when NoSketch Engine fails", async () => {
@@ -205,6 +242,18 @@ describe("Statistics Handler", () => {
 		expect(res.status).toBe(200);
 		const body = await res.json();
 		expect(body.tokens).toBeNull();
+		expect(body.inf).toEqual([{ total: 3875 }]);
+	});
+
+	it("degrades gracefully with speaker_speaking_durations=null when transcript summary is unavailable", async () => {
+		getProjectById.mockResolvedValue({ id: 2, project_name: "DiÖ", main_project_id: null });
+		getProjectTranscriptInstanceIds.mockResolvedValue([100]);
+		getSpeakerSpeakingDurations.mockResolvedValue(null);
+
+		const res = await statistics.request("/?projectId=2");
+		expect(res.status).toBe(200);
+		const body = await res.json();
+		expect(body.speaker_speaking_durations).toBeNull();
 		expect(body.inf).toEqual([{ total: 3875 }]);
 	});
 

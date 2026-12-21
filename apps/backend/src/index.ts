@@ -3,6 +3,7 @@ import { serve } from "@hono/node-server";
 
 import { app } from "@/app.ts";
 import { migrator } from "@/db/provider.ts";
+import { warmTranscriptDurationCache } from "@/service/transcriptService.ts";
 import { setupZoteroSync } from "@/service/zoteroSyncService.ts";
 
 /*
@@ -54,6 +55,9 @@ async function bootstrap() {
 try {
 	await bootstrap();
 	setupZoteroSync();
+	void warmTranscriptDurationCache().catch((err: unknown) => {
+		log.warn("Failed to warm transcript duration cache:", err);
+	});
 } catch (err) {
 	log.error(`Fatal startup error:`, err);
 	throw err;

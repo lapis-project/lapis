@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AgeBucketResult, StatData, StatProjectInfo } from "@/db/statRepository.ts";
 import type { CorpusTokenCountResult } from "@/search/corpusInfo.ts";
@@ -18,6 +18,7 @@ const getSpeakerSpeakingDurations =
 	vi.fn<
 		(_instanceIds: ReadonlyArray<number>) => Promise<Array<SpeakerSpeakingDurationEntry> | null>
 	>();
+const getTranscriptDurationSummaryVersion = vi.fn<() => number>();
 
 vi.mock("@/db/statRepository.ts", () => ({
 	getAgeBuckets,
@@ -36,9 +37,10 @@ vi.mock("@/service/audioService.ts", () => ({
 
 vi.mock("@/service/transcriptService.ts", () => ({
 	getSpeakerSpeakingDurations,
+	getTranscriptDurationSummaryVersion,
 }));
 
-const { default: statistics } = await import("@/handler/statHandler.ts");
+const { clearStatCache, default: statistics } = await import("@/handler/statHandler.ts");
 
 function makeStatData(overrides: Partial<StatData> = {}): StatData {
 	return {
@@ -62,7 +64,9 @@ function makeStatData(overrides: Partial<StatData> = {}): StatData {
 
 describe("Statistics Handler", () => {
 	beforeEach(() => {
+		clearStatCache();
 		vi.clearAllMocks();
+		getTranscriptDurationSummaryVersion.mockReturnValue(0);
 		getProjectById.mockResolvedValue({ id: 1, project_name: "LexAT", main_project_id: null });
 		getAllStatData.mockResolvedValue(makeStatData());
 		getAgeBuckets.mockResolvedValue({
@@ -77,6 +81,11 @@ describe("Statistics Handler", () => {
 		getTotalAudioDuration.mockResolvedValue(null);
 		getProjectTranscriptInstanceIds.mockResolvedValue([]);
 		getSpeakerSpeakingDurations.mockResolvedValue([]);
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+		clearStatCache();
 	});
 
 	it("defaults to LexAT (projectId=1) and default age buckets without calling NoSketch", async () => {
@@ -309,5 +318,163 @@ describe("Statistics Handler", () => {
 		const res = await statistics.request("/?projectId=1");
 		expect(res.status).toBe(500);
 		expect(await res.json()).toEqual({ error: "Failed to fetch statistics" });
+	});
+
+	it("caches project stats and age buckets for repeat requests and reuses project stats when only buckets change", async () => {
+		getProjectById.mockResolvedValue({ id: 2, project_name: "DiÖ", main_project_id: null });
+		requestCorpusTokenCount.mockResolvedValue({ data: 2_450_000, error: null });
+		getTotalAudioDuration.mockResolvedValue(535_395.059);
+		getProjectTranscriptInstanceIds.mockResolvedValue([100, 101]);
+		getSpeakerSpeakingDurations.mockResolvedValue([{ speaker_id: 164, seconds: 5400 }]);
+
+		const firstRes = await statistics.request("/?projectId=2");
+		expect(firstRes.status).toBe(200);
+		expect(firstRes.headers.get("Cache-Control")).toBe("public, max-age=300");
+
+		// Second identical landing-page request hits both caches (0 DB / disk / NoSkE calls).
+		const secondRes = await statistics.request("/?projectId=2");
+		expect(secondRes.status).toBe(200);
+		expect(getProjectById).toHaveBeenCalledTimes(1);
+		expect(getAllStatData).toHaveBeenCalledTimes(1);
+		expect(getAgeBuckets).toHaveBeenCalledTimes(1);
+		expect(requestCorpusTokenCount).toHaveBeenCalledTimes(1);
+		expect(getTotalAudioDuration).toHaveBeenCalledTimes(1);
+		expect(getProjectTranscriptInstanceIds).toHaveBeenCalledTimes(1);
+		expect(getSpeakerSpeakingDurations).toHaveBeenCalledTimes(1);
+
+		// Changing only age buckets recomputes only getAgeBuckets; project stats stay cached.
+		getAgeBuckets.mockResolvedValueOnce({
+			buckets: { bucket_0_25: 10, bucket_25_65: 20, bucket_65_100: 5 },
+			unknown: 1,
+		});
+		const customBucketsRes = await statistics.request("/?projectId=2&buckets=[25,65,100]");
+		expect(customBucketsRes.status).toBe(200);
+		expect(getAgeBuckets).toHaveBeenCalledTimes(2);
+		expect(getAllStatData).toHaveBeenCalledTimes(1);
+		expect(requestCorpusTokenCount).toHaveBeenCalledTimes(1);
+		expect(getTotalAudioDuration).toHaveBeenCalledTimes(1);
+		expect(getProjectTranscriptInstanceIds).toHaveBeenCalledTimes(1);
+		expect(getSpeakerSpeakingDurations).toHaveBeenCalledTimes(1);
+	});
+
+	it("coalesces concurrent cold requests for the same project into a single backend fetch", async () => {
+		getProjectById.mockResolvedValue({ id: 2, project_name: "DiÖ", main_project_id: null });
+		requestCorpusTokenCount.mockResolvedValue({ data: 2_450_000, error: null });
+		getTotalAudioDuration.mockResolvedValue(535_395.059);
+		getProjectTranscriptInstanceIds.mockResolvedValue([100]);
+		getSpeakerSpeakingDurations.mockResolvedValue([{ speaker_id: 164, seconds: 5400 }]);
+
+		let releaseStatData!: () => void;
+		const statDataStarted = new Promise<void>((resolve) => {
+			getAllStatData.mockImplementationOnce(async () => {
+				resolve();
+				await new Promise<void>((unblock) => {
+					releaseStatData = unblock;
+				});
+				return makeStatData();
+			});
+		});
+
+		const req1 = statistics.request("/?projectId=2");
+		await statDataStarted;
+		const req2 = statistics.request("/?projectId=2");
+		// Wait a tick so req2 passes getProjectById and joins inFlightProjectStats.
+		await Promise.resolve();
+		releaseStatData();
+
+		const [res1, res2] = await Promise.all([req1, req2]);
+		expect(res1.status).toBe(200);
+		expect(res2.status).toBe(200);
+		expect(getAllStatData).toHaveBeenCalledTimes(1);
+		expect(requestCorpusTokenCount).toHaveBeenCalledTimes(1);
+		expect(getTotalAudioDuration).toHaveBeenCalledTimes(1);
+		expect(getSpeakerSpeakingDurations).toHaveBeenCalledTimes(1);
+		expect(getAgeBuckets).toHaveBeenCalledTimes(1);
+	});
+
+	it("invalidates cached project stats when transcript duration summary version changes", async () => {
+		getProjectById.mockResolvedValue({ id: 2, project_name: "DiÖ", main_project_id: null });
+		requestCorpusTokenCount.mockResolvedValue({ data: 2_450_000, error: null });
+		getTotalAudioDuration.mockResolvedValue(535_395.059);
+		getProjectTranscriptInstanceIds.mockResolvedValue([100]);
+		getSpeakerSpeakingDurations.mockResolvedValueOnce([{ speaker_id: 164, seconds: 5400 }]);
+
+		const firstRes = await statistics.request("/?projectId=2");
+		expect((await firstRes.json()).speaker_speaking_durations).toEqual([
+			{ speaker_id: 164, seconds: 5400 },
+		]);
+
+		getTranscriptDurationSummaryVersion.mockReturnValue(1);
+		getSpeakerSpeakingDurations.mockResolvedValueOnce([{ speaker_id: 164, seconds: 6000 }]);
+
+		const secondRes = await statistics.request("/?projectId=2");
+		expect((await secondRes.json()).speaker_speaking_durations).toEqual([
+			{ speaker_id: 164, seconds: 6000 },
+		]);
+		expect(getSpeakerSpeakingDurations).toHaveBeenCalledTimes(2);
+	});
+
+	it("expires degraded responses quickly with no-store and expires healthy entries after TTL", async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date("2026-12-21T12:00:00Z"));
+
+		getProjectById.mockResolvedValue({ id: 2, project_name: "DiÖ", main_project_id: null });
+		requestCorpusTokenCount.mockResolvedValueOnce({
+			data: null,
+			error: { status: 503, message: "Service Unavailable" },
+		});
+		getTotalAudioDuration.mockResolvedValue(535_395.059);
+		getProjectTranscriptInstanceIds.mockResolvedValue([100]);
+		getSpeakerSpeakingDurations.mockResolvedValue([{ speaker_id: 164, seconds: 5400 }]);
+
+		const degradedRes = await statistics.request("/?projectId=2");
+		expect(degradedRes.status).toBe(200);
+		expect(degradedRes.headers.get("Cache-Control")).toBe("no-store");
+		expect(requestCorpusTokenCount).toHaveBeenCalledTimes(1);
+
+		// Still cached for 30s; expires after 60s.
+		await vi.advanceTimersByTimeAsync(30_000);
+		await statistics.request("/?projectId=2");
+		expect(requestCorpusTokenCount).toHaveBeenCalledTimes(1);
+
+		requestCorpusTokenCount.mockResolvedValueOnce({ data: 2_450_000, error: null });
+		await vi.advanceTimersByTimeAsync(31_000);
+		const recoveredRes = await statistics.request("/?projectId=2");
+		expect(recoveredRes.headers.get("Cache-Control")).toBe("public, max-age=300");
+		expect((await recoveredRes.json()).tokens).toBe(2_450_000);
+		expect(requestCorpusTokenCount).toHaveBeenCalledTimes(2);
+
+		// Healthy entry stays cached at 9 min and refreshes after 10 min.
+		await vi.advanceTimersByTimeAsync(9 * 60 * 1000);
+		await statistics.request("/?projectId=2");
+		expect(requestCorpusTokenCount).toHaveBeenCalledTimes(2);
+
+		requestCorpusTokenCount.mockResolvedValueOnce({ data: 2_500_000, error: null });
+		await vi.advanceTimersByTimeAsync(61_000);
+		const refreshedRes = await statistics.request("/?projectId=2");
+		expect((await refreshedRes.json()).tokens).toBe(2_500_000);
+		expect(requestCorpusTokenCount).toHaveBeenCalledTimes(3);
+	});
+
+	it("bounds the age-bucket cache size via LRU eviction and never caches 404 projects", async () => {
+		getProjectById.mockResolvedValueOnce(undefined);
+		expect((await statistics.request("/?projectId=999")).status).toBe(404);
+		getProjectById.mockResolvedValueOnce(undefined);
+		expect((await statistics.request("/?projectId=999")).status).toBe(404);
+		expect(getProjectById).toHaveBeenCalledTimes(2);
+
+		getProjectById.mockResolvedValue({ id: 1, project_name: "LexAT", main_project_id: null });
+		// Populate 51 distinct bucket queries (cap is 50), evicting the first ([1,100]).
+		for (let border = 1; border <= 51; border++) {
+			const res = await statistics.request(`/?projectId=1&buckets=[${String(border)},100]`);
+			expect(res.status).toBe(200);
+		}
+		expect(getAgeBuckets).toHaveBeenCalledTimes(51);
+
+		// Most recent entry ([51,100]) is still cached; oldest entry ([1,100]) was evicted.
+		await statistics.request("/?projectId=1&buckets=[51,100]");
+		expect(getAgeBuckets).toHaveBeenCalledTimes(51);
+		await statistics.request("/?projectId=1&buckets=[1,100]");
+		expect(getAgeBuckets).toHaveBeenCalledTimes(52);
 	});
 });

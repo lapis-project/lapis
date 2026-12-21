@@ -1,10 +1,19 @@
 import { log } from "@acdh-oeaw/lib";
 import { Hono } from "hono";
 
-import { getAgeBuckets, getAllStatData, getProjectById } from "@/db/statRepository.ts";
+import {
+	getAgeBuckets,
+	getAllStatData,
+	getProjectById,
+	getProjectTranscriptInstanceIds,
+} from "@/db/statRepository.ts";
 import type { AppEnv } from "@/lib/context.ts";
 import { type CorpusTokenCountResult, requestCorpusTokenCount } from "@/search/corpusInfo.ts";
 import { getTotalAudioDuration } from "@/service/audioService.ts";
+import {
+	getSpeakerSpeakingDurations,
+	type SpeakerSpeakingDurationEntry,
+} from "@/service/transcriptService.ts";
 
 const DEFAULT_PROJECT_ID = 1;
 const DIOE_PROJECT_ID = 2;
@@ -80,6 +89,9 @@ const statistics = new Hono<AppEnv>().get("/", async (c) => {
 			return c.json({ error: "Project not found" }, 404);
 		}
 
+		const isDioeProject =
+			project.id === DIOE_PROJECT_ID || project.main_project_id === DIOE_PROJECT_ID;
+
 		const tokenCountPromise: Promise<CorpusTokenCountResult> =
 			project.id === DIOE_PROJECT_ID
 				? requestCorpusTokenCount()
@@ -90,12 +102,21 @@ const statistics = new Hono<AppEnv>().get("/", async (c) => {
 		const audioDurationPromise: Promise<number | null> =
 			project.id === DIOE_PROJECT_ID ? getTotalAudioDuration() : Promise.resolve(null);
 
-		const [data, ageResult, tokenResult, audioDuration] = await Promise.all([
-			getAllStatData(projectIdParsed),
-			getAgeBuckets(projectIdParsed, parsedBuckets),
-			tokenCountPromise,
-			audioDurationPromise,
-		]);
+		const speakerSpeakingDurationsPromise: Promise<Array<SpeakerSpeakingDurationEntry> | null> =
+			isDioeProject
+				? getProjectTranscriptInstanceIds(projectIdParsed).then((instanceIds) =>
+						getSpeakerSpeakingDurations(instanceIds),
+					)
+				: Promise.resolve(null);
+
+		const [data, ageResult, tokenResult, audioDuration, speakerSpeakingDurations] =
+			await Promise.all([
+				getAllStatData(projectIdParsed),
+				getAgeBuckets(projectIdParsed, parsedBuckets),
+				tokenCountPromise,
+				audioDurationPromise,
+				speakerSpeakingDurationsPromise,
+			]);
 
 		if (tokenResult.error) {
 			log.warn(
@@ -109,6 +130,7 @@ const statistics = new Hono<AppEnv>().get("/", async (c) => {
 				age_unknown: ageResult.unknown,
 				tokens: tokenResult.data,
 				audio_duration: audioDuration,
+				speaker_speaking_durations: speakerSpeakingDurations,
 				...data,
 			},
 			200,

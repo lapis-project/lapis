@@ -22,6 +22,7 @@ import questions from "@/handler/questionHandler.ts";
 import statistics from "@/handler/statHandler.ts";
 import user from "@/handler/userHandler.ts";
 import type { AppContext, AppEnv } from "@/lib/context.ts";
+import { isServerReady } from "@/lib/readiness.ts";
 
 const app = new Hono<AppEnv>()
 
@@ -108,6 +109,17 @@ const app = new Hono<AppEnv>()
 	})
 	.get("/", (c: AppContext) => {
 		return c.json("OK", 201);
+	})
+	.get("/livez", (c: AppContext) => {
+		c.header("Cache-Control", "no-store");
+		return c.json({ status: "ok" }, 200);
+	})
+	.get("/readyz", (c: AppContext) => {
+		c.header("Cache-Control", "no-store");
+		if (!isServerReady()) {
+			return c.json({ status: "starting" }, 503);
+		}
+		return c.json({ status: "ready" }, 200);
 	})
 	.notFound((c: AppContext) => c.json({ message: "Not Found", ok: false }, 404))
 	.route("/articles", articles)

@@ -47,6 +47,23 @@ export async function getProjectById(projectId: number): Promise<StatProjectInfo
 		.executeTakeFirst();
 }
 
+export async function getProjectTranscriptInstanceIds(projectId: number): Promise<Array<number>> {
+	const rows = await db
+		.selectFrom("project")
+		.innerJoin("project_survey", "project_survey.project_id", "project.id")
+		.innerJoin("survey_conducted", "survey_conducted.survey_id", "project_survey.survey_id")
+		.where((eb) =>
+			eb.or([eb("project.id", "=", projectId), eb("project.main_project_id", "=", projectId)]),
+		)
+		.where("survey_conducted.instance_id", "is not", null)
+		.select("survey_conducted.instance_id")
+		.distinct()
+		.orderBy("survey_conducted.instance_id")
+		.execute();
+
+	return rows.map((row) => row.instance_id).filter((id): id is number => id !== null);
+}
+
 export async function getAgeBuckets(
 	projectId: number,
 	bucketBorders: ReadonlyArray<number>,

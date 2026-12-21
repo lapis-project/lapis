@@ -4,6 +4,7 @@ node_modules
 
 *.local.md
 *.heapsnapshot
+*.tsbuildinfo
 
 backup-data
 
@@ -12,7 +13,9 @@ backup-data
 # Transcript files
 /apps/backend/files/json/
 /apps/backend/files/xml/
+/apps/backend/files/speaker-durations.json
 /apps/backend/private_data
 
 # Audio files
 /apps/backend/persistent
+.agents/raw_runs.log

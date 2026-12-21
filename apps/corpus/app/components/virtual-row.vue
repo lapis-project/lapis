@@ -27,18 +27,26 @@ const emit = defineEmits<{
 function parseTimestamp(value: string): number {
 	if (!value?.trim()) return Number.NaN;
 
-	// Supports both numeric seconds and HH:MM:SS.milliseconds.
-	const numeric = Number(value);
+	const cleanValue = value.split(".")[0];
+
+	const numeric = Number(cleanValue);
 
 	if (Number.isFinite(numeric)) return numeric;
 
-	const parts = value.split(":").map(Number);
+	const parts = cleanValue?.split(":").map(Number);
 
-	if (parts.some((part) => !Number.isFinite(part))) {
+	if (parts?.some((part) => !Number.isFinite(part))) {
 		return Number.NaN;
 	}
 
-	return parts.reduce((total, part) => total * 60 + part, 0);
+	return parts?.reduce((total, part) => total * 60 + part, 0) ?? 0;
+}
+
+function formatTimestamp(timestamp: string): string {
+	return timestamp
+		.split("-")
+		.map((time) => time.split(".")[0])
+		.join("-");
 }
 
 function isActiveEvent(start: string, end: string): boolean {
@@ -84,7 +92,7 @@ function seekToEvent(start: string) {
 			:key="'header-' + idx"
 			class="text-xs text-start py-1 text-white bg-black relative z-10 px-2"
 		>
-			{{ stamp }}
+			{{ formatTimestamp(stamp) }}
 		</div>
 
 		<!-- Speakers -->

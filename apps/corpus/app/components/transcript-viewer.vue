@@ -34,7 +34,7 @@ const GRID_COL_GAP = 8;
 const SAFETY_PADDING = 2;
 const ROW_HEIGHT = 230;
 const EVENTS_PER_CHUNK = 20;
-const eventMinWidth = 200;
+const eventMinWidth = 120;
 
 const windowWidth = ref(0);
 

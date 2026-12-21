@@ -203,7 +203,7 @@ const kwicTokens = computed(() => {
 	return (
 		currentTranscriptHits.value?.kwic?.Lines?.flatMap((line) =>
 			(line.Kwic ?? []).map((token) => ({
-				toknum: line.toknum,
+				id: token.token_id,
 				text: token.str,
 			})),
 		) ?? []

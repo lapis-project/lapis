@@ -11,7 +11,7 @@ const props = defineProps<{
 	hiddenSpeakers: Set<number>;
 	showLu: boolean;
 	showPhon: boolean;
-	kwicTokens: Array<{ toknum: number; text: string }>;
+	kwicTokens: Array<{ id: number; text: string }>;
 	currentTime?: number;
 	audioActive: boolean;
 }>();
@@ -190,8 +190,11 @@ async function jumpToHighlightedToken(direction: "next" | "prev") {
 	});
 }
 
-const isKwicToken = (text: string | null | undefined) =>
-	props.kwicTokens.some((kwicToken) => kwicToken.text?.trim() === text?.trim());
+const kwicTokenIds = computed(() => new Set(props.kwicTokens.map((token) => token.id)));
+
+function isKwicToken(tokenId: number) {
+	return kwicTokenIds.value.has(tokenId);
+}
 
 const chunkedSpeakerEvents = computed(() => {
 	const fileData = props.fileData;
@@ -232,7 +235,7 @@ const chunkedSpeakerEvents = computed(() => {
 				existing.ortho.push({
 					text: token.ortho,
 					hasTags,
-					isKwic: isKwicToken(token.ortho),
+					isKwic: isKwicToken(token.token_id),
 				});
 				existing.lu.push({ text: token.text_in_ortho, hasTags });
 				existing.phon.push({ text: token.phon, hasTags });
@@ -244,7 +247,7 @@ const chunkedSpeakerEvents = computed(() => {
 						{
 							text: token.ortho,
 							hasTags,
-							isKwic: isKwicToken(token.ortho),
+							isKwic: isKwicToken(token.token_id),
 						},
 					],
 					lu: [{ text: token.text_in_ortho, hasTags }],

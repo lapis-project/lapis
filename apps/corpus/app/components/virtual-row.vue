@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { PlayCircleIcon } from "@lucide/vue";
+
 import type { TimestampEvent } from "@/types/api";
 
 const props = defineProps<{
@@ -23,6 +25,11 @@ const props = defineProps<{
 const emit = defineEmits<{
 	seek: [time: number];
 }>();
+
+function playEvent(start: string, event: MouseEvent) {
+	event.stopPropagation();
+	seekToEvent(start);
+}
 
 function parseTimestamp(value: string): number {
 	if (!value?.trim()) return Number.NaN;
@@ -86,13 +93,24 @@ function seekToEvent(start: string) {
 		}"
 	>
 		<!-- Timeline headers -->
-		<div class="pl-2 text-white bg-black font-bold text-sm rounded-tl">Zeitleiste</div>
+		<div class="pl-2 text-white bg-black font-bold text-sm rounded-tl flex items-center h-full">
+			Zeitleiste
+		</div>
 		<div
 			v-for="(stamp, idx) in block.timestamps"
 			:key="'header-' + idx"
-			class="text-xs text-start py-1 text-white bg-black relative z-10 px-2"
+			class="text-xs text-start text-white bg-black relative z-10 flex flex-row gap-2 items-center px-1"
 		>
 			{{ formatTimestamp(stamp) }}
+			<Button
+				variant="default"
+				size="icon"
+				title="Event abspielen"
+				class="text-livi-brand hover:text-white bg-primary-inverted hover:bg-livi-brand p-1 size-fit"
+				@click.stop="playEvent(stamp.split('-')[0]!, $event)"
+			>
+				<PlayCircleIcon class="size-5" />
+			</Button>
 		</div>
 
 		<!-- Speakers -->
@@ -136,7 +154,7 @@ function seekToEvent(start: string) {
 					isActiveEvent(e.start, e.end)
 						? speaker === speakers[0]
 							? 'bg-[color-mix(in_srgb,var(--livi-brand)_50%,white)] border-livi-brand shadow-md'
-							: 'bg-[color-mix(in_srgb,var(--secondary-foreground)_50%,white)] border-secondary-foreground shadow-md'
+							: 'bg-[color-mix(in_srgb,var(--livi-secondary)_50%,white)] border-blue-700 shadow-md'
 						: 'bg-white border-foreground/20 hover:border-foreground/80'
 				"
 				@click="seekToEvent(e.start)"

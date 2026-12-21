@@ -33,6 +33,7 @@
 	--color-chart-5: var(--chart-5);
 	--color-livi-brand: var(--livi-brand);
 	--color-livi-highlight: var(--livi-highlight);
+	--color-livi-secondary: var(var(--livi-secondary));
 	--primary-inverted: var(--primary-inverted);
 	--color-livi-slate: var(--livi-slate);
 	--color-livi-blue: var(--livi-blue);
@@ -73,6 +74,7 @@
 		--accent: oklch(96.35% 0.011 257.6deg); /* From hsl(210 40% 96.1%) */
 		--livi-highlight: oklch(74.11% 0.1422 288.39deg); /* From #a89bff */
 		--livi-brand: oklch(63.61% 0.2043 285.4deg); /* From hsl(248,100%,72%) */
+		--livi-secondary: oklch(40.12% 0.2132 265.86deg);
 		--destructive: oklch(57.7% 0.245 27.325deg);
 		--destructive-foreground: oklch(57.7% 0.245 27.325deg);
 		--ring: oklch(70.8% 0 0deg);
@@ -105,6 +107,7 @@
 		--accent: oklch(31.07% 0.03 258.4deg); /* From hsl(217.2 32.6% 17.5%) */
 		--livi-highlight: oklch(74.11% 0.1422 288.39deg); /* From #a89bff */
 		--livi-brand: oklch(63.61% 0.2043 285.4deg); /* From hsl(248,100%,72%) */
+		--livi-secondary: oklch(40.12% 0.2132 265.86deg);
 		--destructive: oklch(39.6% 0.141 25.723deg);
 		--destructive-foreground: oklch(63.7% 0.237 25.331deg);
 		--ring: oklch(43.9% 0 0deg);

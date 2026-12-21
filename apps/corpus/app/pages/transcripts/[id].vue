@@ -166,6 +166,22 @@ function resetAudio() {
 	currentTime.value = 0;
 }
 
+async function handleSeek(time: number) {
+	if (!audioRef.value) return;
+
+	audioRef.value.currentTime = time;
+	currentTime.value = time;
+	scrub.value = time;
+
+	try {
+		await audioRef.value.play();
+		audioIsPlaying.value = true;
+		audioIsStopped.value = false;
+	} catch (error) {
+		console.error("Could not start audio playback:", error);
+	}
+}
+
 const audioSrc = computed(() => {
 	if (currentId.value == null) return undefined;
 	const base = env.public.apiBaseUrl;
@@ -451,6 +467,7 @@ watch(
 						:current-time="currentTime"
 						:audio-active="!audioIsStopped && isReady"
 						@update:current-highlight-index="currentHighlightIndex = $event"
+						@seek="handleSeek"
 					/>
 					<section
 						id="audioPlayer"

@@ -33,7 +33,7 @@
 		"@nuxt/ui": "catalog:",
 		"@nuxtjs/color-mode": "catalog:",
 		"@nuxtjs/i18n": "catalog:",
-		"@nuxtjs/seo": "^6.1.0",
+		"@nuxtjs/seo": "^6.2.1",
 		"@vue/devtools-api": "catalog:",
 		"@vueuse/core": "catalog:",
 		"@vueuse/nuxt": "catalog:",
@@ -43,7 +43,7 @@
 		"tailwindcss": "catalog:",
 		"tailwindcss-animate": "catalog:",
 		"vue": "catalog:",
-		"write-excel-file": "^4.1.1"
+		"write-excel-file": "^4.1.21"
 	},
 	"devDependencies": {
 		"@acdh-oeaw/stylelint-config": "catalog:",

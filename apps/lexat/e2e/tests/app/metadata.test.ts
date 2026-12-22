@@ -19,7 +19,7 @@ test("should set a canonical url", async ({ page }) => {
 });
 
 test("should set document title on not-found page", async ({ page }) => {
-	await page.goto("/unknown");
+	await page.goto("/de/unknown");
 	await expect(page).toHaveTitle("Seite nicht gefunden | LexAT21");
 
 	await page.goto("/en/unknown");

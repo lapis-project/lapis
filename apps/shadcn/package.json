@@ -13,7 +13,7 @@
 		"@fontsource-variable/inter": "catalog:",
 		"@lucide/vue": "catalog:",
 		"@tailwindcss/vite": "catalog:",
-		"@tanstack/vue-table": "^9.3.1",
+		"@tanstack/vue-table": "^9.3.3",
 		"@vee-validate/zod": "^4.15.1",
 		"@vueuse/core": "catalog:",
 		"@vueuse/nuxt": "catalog:",

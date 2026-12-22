@@ -37,10 +37,14 @@ test.describe("i18n", () => {
 		});
 	});
 
-	test("should display not-found page for unknown locale", async ({ page }) => {
-		const response = await page.goto("/unknown");
-		expect(response?.status()).toBe(404);
-		await expect(page.getByRole("heading", { name: "Seite nicht gefunden" })).toBeVisible();
+	test.describe("unknown locale", () => {
+		test.use({ locale: "fr" });
+
+		test("should fall back to German on the not-found page", async ({ page }) => {
+			const response = await page.goto("/unknown");
+			expect(response?.status()).toBe(404);
+			await expect(page.getByRole("heading", { name: "Seite nicht gefunden" })).toBeVisible();
+		});
 	});
 
 	test("should display localised not-found page for unknown pathname", async ({ page }) => {

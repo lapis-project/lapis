@@ -226,8 +226,9 @@ test.describe("Transcript detail view, viewer controls, and audio/waveform", () 
 			kwic: {
 				concsize: words.length,
 				Lines: words.map((word) => ({
-					toknum: tokens.find((token) => token.ortho?.trim() === word)!.token_id,
-					Kwic: [{ str: word }],
+					Kwic: [
+						{ str: word, token_id: tokens.find((token) => token.ortho?.trim() === word)!.token_id },
+					],
 				})),
 			},
 			matchesByTranscript: {},

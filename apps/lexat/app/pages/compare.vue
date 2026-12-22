@@ -31,14 +31,17 @@ const phenomena = computed(() => {
 	return Array.from(byId, ([value, label]) => ({ value, label }));
 });
 
-const defaultPhenomenonId = computed(() => {
-	const preferredId = surveyRound.value === "1" ? 11 : 46;
-	return (
-		phenomena.value.find(({ value }) => value === preferredId)?.value ?? phenomena.value[0]?.value
-	);
+function availableId(id: number) {
+	return phenomena.value.find(({ value }) => value === id)?.value ?? phenomena.value[0]?.value;
+}
+
+const defaultPhenomenonIds = computed(() => {
+	// OMA/GROSSMUTTER vs OPA/GROSSVATER, or FASCHIERTES/HACKFLEISCH vs KARFIOL/BLUMENKOHL.
+	const preferred = surveyRound.value === "1" ? { left: 5, right: 6 } : { left: 122, right: 121 };
+	return { left: availableId(preferred.left), right: availableId(preferred.right) };
 });
-const left = useComparisonSide("left", surveyRound, defaultPhenomenonId.value);
-const right = useComparisonSide("right", surveyRound, defaultPhenomenonId.value);
+const left = useComparisonSide("left", surveyRound, defaultPhenomenonIds.value.left);
+const right = useComparisonSide("right", surveyRound, defaultPhenomenonIds.value.right);
 const sides = [left, right];
 const selectedSides = computed(() =>
 	sides.filter(({ selection }) => selection.questionId !== undefined),
@@ -98,7 +101,7 @@ const comparisonStats = computed(() => {
 function selectSurveyRound(round: typeof surveyRound.value) {
 	if (round === surveyRound.value) return;
 	surveyRound.value = round;
-	for (const side of sides) side.resetSelection(defaultPhenomenonId.value);
+	for (const side of sides) side.resetSelection(defaultPhenomenonIds.value[side.side]);
 }
 
 function swapSelections() {

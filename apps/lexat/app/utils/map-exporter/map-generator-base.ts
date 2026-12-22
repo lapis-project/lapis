@@ -275,20 +275,6 @@ export abstract class MapGeneratorBase {
 	}
 
 	/**
-	 * Get icon width against exported map size by using fraction rate
-	 *
-	 * @param renderMap Map object
-	 * @param fraction Adjust icon size by using this fraction rate. Default is 8%
-	 * @returns Icon width calculated
-	 */
-	private getIconWidth(renderMap: MaplibreMap, fraction: number) {
-		const containerDiv = renderMap.getContainer();
-		const width = parseInt(containerDiv.style.width.replace("px", ""));
-
-		return parseInt(`${width * fraction}`);
-	}
-
-	/**
 	 * Get element position's pixel values based on selected position setting
 	 *
 	 * @param renderMap Map object

@@ -26,8 +26,7 @@ useHead({
 	],
 });
 
-// Article detail pages are currently served by the legacy WBÖ frontend.
-const articleBaseUrl = "https://wboe.lapis-online.at/articles/";
+const localePath = useLocalePath();
 const { data: cloud, refresh } = await useFetch("/api/word-cloud");
 const visit = ref(0);
 
@@ -46,10 +45,11 @@ useEventListener("pageshow", async (event) => {
 		class="mx-auto max-w-6xl px-5 text-center"
 	>
 		<div :key="visit" class="word-cloud" lang="de">
-			<a
+			<NuxtLink
 				v-for="(word, index) in cloud.words"
 				:key="word.lemma"
-				:href="articleBaseUrl + word.article"
+				:to="localePath('/articles/' + word.article)"
+				no-prefetch
 				:style="{
 					'--wide-x': `${word.wide.x}%`,
 					'--wide-y': `${word.wide.y}%`,
@@ -62,7 +62,7 @@ useEventListener("pageshow", async (event) => {
 				class="word-cloud-link"
 			>
 				<span class="word-cloud-text">{{ word.lemma }}</span>
-			</a>
+			</NuxtLink>
 		</div>
 
 		<p class="word-cloud-count mt-4 sm:mt-6">

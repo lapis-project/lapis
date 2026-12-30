@@ -1249,6 +1249,9 @@ importers:
       better-sqlite3:
         specifier: 'catalog:'
         version: 13.2.0
+      htmlparser2:
+        specifier: ^9.1.0
+        version: 9.1.0
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(@babel/plugin-syntax-jsx@7.29.17(@babel/core@7.29.21(supports-color@10.2.2)))(@babel/plugin-syntax-typescript@7.29.17(@babel/core@7.29.21(supports-color@10.2.2)))(@nuxt/devtools@4.3.0(4123406f6b20d285639c8d6dc7257939))(@oxc-project/types@0.160.0)(@types/node@26.6.12)(@vitejs/devtools@0.8.3)(@vue/compiler-sfc@3.5.48)(acorn@8.19.2)(bare-buffer@3.7.4)(better-sqlite3@13.2.0)(confbox@0.3.2)(crossws@0.4.17(srvx@1.0.8))(db0@0.4.2)(dotenv@18.0.10)(esbuild@0.28.2)(giget@3.3.1)(lightningcss@1.33.0)(meow@13.2.0)(mlly@1.8.2)(oxc-parser@0.163.0)(oxlint@1.98.0)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.5.1)(rollup-plugin-visualizer@7.3.0(rolldown@1.5.1)(rollup@4.71.1))(rollup@4.71.1)(srvx@1.0.8)(stylelint@18.2.0)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(vite@8.4.5)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1)

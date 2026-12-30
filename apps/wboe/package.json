@@ -21,6 +21,7 @@
 		"preinstall": "npx only-allow pnpm",
 		"preview": "nuxt preview --dotenv ./.env.prod",
 		"start": "nuxt preview --dotenv ./.env.prod",
+		"test": "node --test test/*.test.ts",
 		"types:check": "nuxt typecheck",
 		"validate": "run-p format:check lint:check types:check test test:e2e"
 	},
@@ -38,6 +39,7 @@
 		"@vueuse/core": "catalog:",
 		"@vueuse/nuxt": "catalog:",
 		"better-sqlite3": "catalog:",
+		"htmlparser2": "^9.1.0",
 		"nuxt": "catalog:",
 		"nuxt-svgo": "catalog:",
 		"tailwindcss": "catalog:",

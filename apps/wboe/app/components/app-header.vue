@@ -2,27 +2,28 @@
 import type { NavigationMenuItem } from "@nuxt/ui";
 
 const route = useRoute();
+const localePath = useLocalePath();
 
 const items = computed<Array<NavigationMenuItem>>(() => [
 	{
 		label: $t("AppHeader.links.home"),
-		to: "/",
-		active: route.path.startsWith("/"),
+		to: localePath("/"),
+		active: route.path === localePath("/"),
 		class: "lg:hidden",
 	},
 	{
 		label: $t("AppHeader.links.articles"),
-		to: "/articles",
+		to: localePath("/articles"),
 		active: route.path.includes("/articles"),
 	},
 	{
 		label: $t("AppHeader.links.db"),
-		to: "/db",
+		to: localePath("/db"),
 		active: route.path.includes("/db"),
 	},
 	{
 		label: $t("AppHeader.links.resources"),
-		to: "/resources",
+		to: localePath("/resources"),
 		active: route.path.includes("/resources"),
 	},
 ]);
